@@ -87,9 +87,19 @@ data class RecipientDTO(
     var address: String = "",
     var postal: String = "",
     var email: String = "",
-    var orgNumber: String? = null,
+    private var _orgNumber: String? = null,
     var keybind: String? = null,
 ) {
+    init {
+        _orgNumber = _orgNumber?.ifBlank { null }
+    }
+
+    var orgNumber: String?
+        get() = _orgNumber
+        set(value) {
+            _orgNumber = value?.ifBlank { null }
+        }
+
     companion object {
         val companyNameValidators = arrayOf(isNotBlank)
         val addressValidators = arrayOf(isNotBlank)

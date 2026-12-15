@@ -41,7 +41,7 @@ class RepositoryTest {
                     address = "123 Test St",
                     postal = "12345",
                     email = "test@test.com",
-                    orgNumber = "SE123456789",
+                    _orgNumber = "SE123456789",
                 )
 
             val id = Repository.addRecipient(recipient)

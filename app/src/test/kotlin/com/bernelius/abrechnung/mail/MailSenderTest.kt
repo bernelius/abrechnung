@@ -22,7 +22,7 @@ class MailSenderTest {
             address = "123 Test St",
             postal = "12345",
             email = "recipient@test.com",
-            orgNumber = "SE123456789",
+            _orgNumber = "SE123456789",
         )
 
     @Test

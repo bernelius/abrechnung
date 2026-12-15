@@ -168,14 +168,14 @@ class RecipientManagerTest {
         }
 
     @Test
-    fun `changeOrgNumber blank input updates dto with empty string`() =
+    fun `changeOrgNumber blank input updates dto with null`() =
         runBlocking {
             val scene = MockScene()
             val manager = createManager(MockReader(""))
 
             manager.changeOrgNumber(scene, 0, blockedNumbers = emptySet())
 
-            assertEquals("", manager.recipient.orgNumber)
+            assertEquals(null, manager.recipient.orgNumber)
         }
 
     @Test

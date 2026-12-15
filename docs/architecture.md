@@ -207,7 +207,7 @@ The `Repository` object is a singleton that provides all data access operations:
 **Data Transfer Objects:**
 
 - `UserConfigDTO`: User profile information
-- `RecipientDTO`: Customer information
+- `RecipientDTO`: Customer information; normalizes blank organization numbers to `null` during construction and assignment
 - `InvoiceDTO`: Complete invoice with items
 - `InvoiceItemDTO`: Individual line items
 - `VatDateResolvedDTO`: VAT rate and dates

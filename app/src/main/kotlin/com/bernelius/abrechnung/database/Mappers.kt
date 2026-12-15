@@ -12,7 +12,7 @@ fun ResultRow.toRecipientDTO() =
         address = this[RecipientsTable.address],
         postal = this[RecipientsTable.postal],
         email = this[RecipientsTable.email],
-        orgNumber = this[RecipientsTable.orgNumber],
+        _orgNumber = this[RecipientsTable.orgNumber],
     )
 
 fun ResultRow.toInvoiceItemDTO() =

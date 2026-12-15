@@ -66,7 +66,7 @@ class InvoicePDFGeneratorTest {
                     address = "456 Client Ave",
                     postal = "67890",
                     email = "client@client.com",
-                    orgNumber = "SE987654321",
+                    _orgNumber = "SE987654321",
                 ),
             invoiceItems =
                 listOf(
@@ -188,7 +188,7 @@ class InvoicePDFGeneratorTest {
                         address = "東京駅 1-2-3",
                         postal = "100-0001",
                         email = "クライアント@example.com",
-                        orgNumber = "JP1234567890123",
+                        _orgNumber = "JP1234567890123",
                     ),
             )
 
@@ -274,7 +274,7 @@ class InvoicePDFGeneratorTest {
         val outputPath = tempDir.resolve("no-org-num.pdf").toString()
         val invoice =
             createTestInvoice().copy(
-                recipient = createTestInvoice().recipient.copy(orgNumber = null),
+                recipient = createTestInvoice().recipient.copy(_orgNumber = null),
             )
 
         val result = invoiceToPDF(outputPath, testUser, invoice)
