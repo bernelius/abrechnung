@@ -116,7 +116,7 @@ fun validationLoop(
     maskInput: Boolean = false,
 ): String =
     validationLoop(
-        message = Text(message),
+        message = Text(th.dim(message)),
         prefill = prefill,
         reader = reader,
         scene = scene,
