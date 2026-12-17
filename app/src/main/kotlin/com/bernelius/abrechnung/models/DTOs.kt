@@ -41,12 +41,50 @@ data class UserConfigDTO(
     var postal: String = "",
     var email: String = "",
     var accountNumber: String = "",
-    var orgNumber: String? = null,
-    var smtpHost: String? = null,
-    var smtpPort: String? = null,
-    var smtpUser: String? = null,
-    var emailPassword: String? = null,
+    private var _orgNumber: String? = null,
+    private var _smtpHost: String? = null,
+    private var _smtpPort: String? = null,
+    private var _smtpUser: String? = null,
+    private var _emailPassword: String? = null,
 ) {
+    init {
+        _orgNumber = _orgNumber?.ifBlank { null }
+        _smtpHost = _smtpHost?.ifBlank { null }
+        _smtpPort = _smtpPort?.ifBlank { null }
+        _smtpUser = _smtpUser?.ifBlank { null }
+        _emailPassword = _emailPassword?.ifBlank { null }
+    }
+
+    var orgNumber: String?
+        get() = _orgNumber
+        set(value) {
+            _orgNumber = value?.ifBlank { null }
+        }
+
+    var smtpHost: String?
+        get() = _smtpHost
+        set(value) {
+            _smtpHost = value?.ifBlank { null }
+        }
+
+    var smtpPort: String?
+        get() = _smtpPort
+        set(value) {
+            _smtpPort = value?.ifBlank { null }
+        }
+
+    var smtpUser: String?
+        get() = _smtpUser
+        set(value) {
+            _smtpUser = value?.ifBlank { null }
+        }
+
+    var emailPassword: String?
+        get() = _emailPassword
+        set(value) {
+            _emailPassword = value?.ifBlank { null }
+        }
+
     companion object {
         val nameValidators = arrayOf(isNotBlank)
         val addressValidators = arrayOf(isNotBlank)
@@ -62,21 +100,21 @@ data class UserConfigDTO(
 
     fun isValid(): Boolean =
         name.isNotBlank() &&
-            address.isNotBlank() &&
-            postal.isNotBlank() &&
-            email.contains("@") &&
-            accountNumber.isNotBlank()
+                address.isNotBlank() &&
+                postal.isNotBlank() &&
+                email.contains("@") &&
+                accountNumber.isNotBlank()
 
     fun emailSemanticallyValid(): Boolean =
-        (!smtpHost.isNullOrBlank() && !smtpPort.isNullOrBlank() && !smtpUser.isNullOrBlank() && emailPassword != null)
+        (!smtpHost.isNullOrBlank() && !_smtpPort.isNullOrBlank() && !_smtpUser.isNullOrBlank() && _emailPassword != null)
 
     fun toEmailUserDTO(): EmailUserDTO {
         if (!emailSemanticallyValid()) throw IllegalStateException("Email credentials are not valid")
         return EmailUserDTO(
-            email = smtpUser ?: email,
-            password = emailPassword!!,
-            host = smtpHost!!,
-            port = smtpPort!!.toInt(),
+            email = _smtpUser ?: email,
+            password = _emailPassword!!,
+            host = _smtpHost!!,
+            port = _smtpPort!!.toInt(),
         )
     }
 }
@@ -170,10 +208,10 @@ data class InvoiceItemDTO(
     val subtotal: Double
         get() =
             quantity *
-                (unitPrice - unitPrice * (discount.toDouble() / 100))
-                    .toBigDecimal()
-                    .setScale(2, RoundingMode.HALF_UP)
-                    .toDouble()
+                    (unitPrice - unitPrice * (discount.toDouble() / 100))
+                        .toBigDecimal()
+                        .setScale(2, RoundingMode.HALF_UP)
+                        .toDouble()
 
     companion object {
         val descriptionValidators =
