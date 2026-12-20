@@ -61,44 +61,23 @@ class ScrollbarGenerator(
 class ReportGridGenerator(
     val invoices: List<InvoiceDTO>,
     maxHeight: Int,
-) {
+) : GridGenerator<InvoiceDTO>(invoices, maxHeight - 10) {
     private val timeSlice = TimeSlice(
         start = invoices.first().invoiceDate,
         end = invoices.last().invoiceDate
     )
 
     // we take rows from maxHeight because we need space for totals at the bottom and descriptors at the top
-    val maxHeightAdjusted = maxHeight - 10
     var sumTotal = 0.0
     var sumExVat = 0.0
     var sumVat = 0.0
-    var tableIndex = 0
-    lateinit var tables: List<Table>
-
-    private val zoomLevel: ZoomLevel
-        get() = timeSlice.zoomLevel
-
-    val table: Table
-        get() = tables[tableIndex]
-
-
-    val hasNext: Boolean
-        get() = tableIndex < tables.size - 1
-
-    val hasPrevious: Boolean
-        get() = tableIndex > 0
 
     init {
         refresh()
     }
 
-    fun scrollUp() {
-        tableIndex = max(tableIndex - 1, 0)
-    }
-
-    fun scrollDown() {
-        tableIndex = min(tableIndex + 1, tables.size - 1)
-    }
+    private val zoomLevel: ZoomLevel
+        get() = timeSlice.zoomLevel
 
     fun zoomToYear() {
         timeSlice.zoomToYear()
@@ -120,7 +99,7 @@ class ReportGridGenerator(
         refresh()
     }
 
-    fun refresh() {
+    override fun refresh() {
         tableIndex = 0
         val invoices = getInvoicesInTimeSlice()
         sumTotal = invoices.sumOf { it.total }
@@ -189,20 +168,11 @@ class ReportGridGenerator(
         }
     }
 
-    private fun getInvoicesInTimeSlice(): List<InvoiceDTO> {
+    fun getInvoicesInTimeSlice(): List<InvoiceDTO> {
         return invoices.filter { timeSlice.periodStart <= it.invoiceDate && timeSlice.periodEnd >= it.invoiceDate }
     }
 
-    private fun createChunks(
-        source: List<InvoiceDTO>,
-        rowHeight: Int
-    ): List<List<InvoiceDTO>> {
-        return source.chunked(maxHeightAdjusted / rowHeight)
-    }
-
-    data class Table(val widget: Widget, val height: Int)
-
-    private fun createTables(chunks: List<List<InvoiceDTO>>): List<Table> {
+    override fun createTables(chunks: List<List<InvoiceDTO>>): List<Table> {
         val tables = mutableListOf<Table>()
         val options = mutableListOf(
             "${th.primary("e)")} Export csv",
@@ -345,6 +315,7 @@ class ReportManager(private val writer: Writer, private val reader: InputReader)
                 logoText = "Inhaltslos",
             )
         }
+// we offset the max height to make space for other things
         val generator = ReportGridGenerator(allInvoices, writer.t.size.height)
 
         navigationLoop {

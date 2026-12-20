@@ -8,6 +8,7 @@ import com.bernelius.abrechnung.utils.renderLogo
 import com.github.ajalt.mordant.rendering.TextAlign
 import com.github.ajalt.mordant.rendering.Widget
 import com.github.ajalt.mordant.widgets.Panel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import com.bernelius.abrechnung.theme.Theme as th
@@ -273,7 +274,7 @@ class RecipientManager(
                     } catch (e: Exception) {
                         scene.addRow(th.error("Error: ${e.message}"))
                     }
-                    scene.addRow(pressEnterMainMenu)
+                    scene.addRow(PRESS_ENTER_MAIN_MENU)
                     scene.display()
                     reader.waitForEnter()
                     exit()
