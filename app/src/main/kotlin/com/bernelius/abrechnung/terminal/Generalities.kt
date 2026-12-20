@@ -100,7 +100,7 @@ fun exitToMainMenu(
     if (message != null) {
         scene.addRow(message)
     }
-    scene.addRow(pressEnterMainMenu)
+    scene.addRow(PRESS_ENTER_MAIN_MENU)
     scene.display()
     reader.waitForEnter()
     return

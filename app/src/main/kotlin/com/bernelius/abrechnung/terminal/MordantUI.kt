@@ -136,7 +136,7 @@ sealed interface MordantSceneRow : SceneRow {
     }
 }
 
-val pressEnterMainMenu = th.tertiary("...Press Enter to go back to main menu...")
+val PRESS_ENTER_MAIN_MENU = th.tertiary("...Press Enter to go back to main menu...")
 const val PRESS_ENTER_CONTINUE = "...Press Enter to continue..."
 
 class MordantScene(
