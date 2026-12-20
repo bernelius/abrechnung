@@ -23,51 +23,18 @@ import kotlin.math.max
 import kotlin.math.min
 import com.bernelius.abrechnung.theme.Theme as th
 
-class ScrollbarGenerator(
-    reportGridGenerator: ReportGridGenerator,
-) {
-    val grid = reportGridGenerator
-    private val _scrollbar = StringBuilder()
-    val scrollbar: Widget
-        get() = Text(_scrollbar.toString())
-
-    init {
-        val table = grid.table
-        val trackHeight = table.height
-        val totalPages = grid.tables.size
-        val upTheme = if (grid.hasPrevious)
-            th.secondary else th.dim
-        val downTheme = if (grid.hasNext)
-            th.secondary else th.dim
-
-        _scrollbar.append(upTheme("↑\n"))
-        if (totalPages > 0) {
-            val thumbSize = max(1, trackHeight / totalPages)
-            val thumbPosition =
-                if (totalPages <= 1) 0 else (grid.tableIndex * (trackHeight - thumbSize)) / (totalPages - 1)
-            for (i in 0 until trackHeight) {
-                if (i in thumbPosition until (thumbPosition + thumbSize)) {
-                    _scrollbar.append(th.dim(th.secondary("█")))
-                } else {
-                    _scrollbar.append(th.dim("│"))
-                }
-                _scrollbar.append("\n")
-            }
-        }
-        _scrollbar.append(downTheme("↓"))
-    }
-}
 
 class ReportGridGenerator(
     val invoices: List<InvoiceDTO>,
     maxHeight: Int,
+    // we take rows from maxHeight because we need space for totals at the bottom and descriptors at the top
 ) : GridGenerator<InvoiceDTO>(invoices, maxHeight - 10) {
+
     private val timeSlice = TimeSlice(
         start = invoices.first().invoiceDate,
         end = invoices.last().invoiceDate
     )
 
-    // we take rows from maxHeight because we need space for totals at the bottom and descriptors at the top
     var sumTotal = 0.0
     var sumExVat = 0.0
     var sumVat = 0.0
@@ -100,8 +67,8 @@ class ReportGridGenerator(
     }
 
     override fun refresh() {
-        tableIndex = 0
         val invoices = getInvoicesInTimeSlice()
+        tableIndex = 0
         sumTotal = invoices.sumOf { it.total }
         sumExVat = invoices.sumOf { it.total - it.vatAmount }
         sumVat = invoices.sumOf { it.vatAmount }
@@ -315,17 +282,16 @@ class ReportManager(private val writer: Writer, private val reader: InputReader)
                 logoText = "Inhaltslos",
             )
         }
-// we offset the max height to make space for other things
-        val generator = ReportGridGenerator(allInvoices, writer.t.size.height)
+        val gridGen = ReportGridGenerator(allInvoices, writer.t.size.height)
 
         navigationLoop {
             val actions: Map<String, suspend () -> Unit> =
                 mapOf(
-                    "y" to { generator.zoomToYear() },
-                    "m" to { generator.zoomToMonth() },
+                    "y" to { gridGen.zoomToYear() },
+                    "m" to { gridGen.zoomToMonth() },
                     "e" to {
                         val outcome = writer.withLoading({
-                            generator.exportToCSV()
+                            gridGen.exportToCSV()
                         })
                         MordantScene(writer).apply {
                             val msg = when (outcome) {
@@ -337,22 +303,22 @@ class ReportManager(private val writer: Writer, private val reader: InputReader)
                         }
                         reader.waitForEnter()
                     },
-                    "ArrowLeft" to { generator.prevPeriod() },
-                    "h" to { generator.prevPeriod() },
-                    "ArrowRight" to { generator.nextPeriod() },
-                    "l" to { generator.nextPeriod() },
-                    "ArrowDown" to { generator.scrollDown() },
-                    "j" to { generator.scrollDown() },
-                    "ArrowUp" to { generator.scrollUp() },
-                    "k" to { generator.scrollUp() },
+                    "ArrowLeft" to { gridGen.prevPeriod() },
+                    "h" to { gridGen.prevPeriod() },
+                    "ArrowRight" to { gridGen.nextPeriod() },
+                    "l" to { gridGen.nextPeriod() },
+                    "ArrowDown" to { gridGen.scrollDown() },
+                    "j" to { gridGen.scrollDown() },
+                    "ArrowUp" to { gridGen.scrollUp() },
+                    "k" to { gridGen.scrollUp() },
                     "q" to { exit() }
                 )
 
-            val table = generator.table
-            val scrollbar = ScrollbarGenerator(generator).scrollbar
+            val grid = gridGen.table.widget
+            val scrollbar = ScrollbarGenerator(gridGen).scrollbar
 
             MordantScene(writer).apply {
-                addRow(table.widget, scrollbar)
+                addRow(grid, scrollbar)
                 display()
             }
             val choice = reader.getKeyIn(actions.keys)
