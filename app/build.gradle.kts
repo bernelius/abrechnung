@@ -9,7 +9,7 @@ import java.time.Duration
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
-    id("org.jetbrains.kotlin.plugin.serialization") version "2.3.20-RC2"
+    id("org.jetbrains.kotlin.plugin.serialization") version "2.5.0"
     id("com.gradleup.shadow") version "9.3.0"
     id("org.jlleitschuh.gradle.ktlint") version "14.0.1"
     id("org.graalvm.buildtools.native") version "1.0.0"
