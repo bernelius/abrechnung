@@ -324,6 +324,7 @@ The `Repository` object is a singleton that provides all data access operations:
 **Nix Package:**
 
 - `flake.nix` builds the Gradle `installDist` distribution and wraps its generated launcher
+- `deps.json` locks the Gradle dependencies used by `gradle.fetchDeps`; regenerate it after dependency or plugin changes with `just bump-mitm`
 - The runtime wrapper sets `JAVA_HOME` to the same Temurin JDK used for the build, so Java does not need to be installed on the user's `PATH`
 - The wrapper also prefixes `LD_LIBRARY_PATH` with the PulseAudio, ALSA, and GCC runtime libraries
 
@@ -345,8 +346,8 @@ The `Repository` object is a singleton that provides all data access operations:
 
 **Plugins:**
 
-- `org.jetbrains.kotlin.jvm` 2.2.21
-- `org.jetbrains.kotlin.plugin.serialization` 2.3.20-RC2
+- `org.jetbrains.kotlin.jvm` 2.5.0
+- `org.jetbrains.kotlin.plugin.serialization` 2.5.0
 - `com.gradleup.shadow` 9.3.0
 - `org.jlleitschuh.gradle.ktlint` 14.0.1
 - `org.graalvm.buildtools.native` 1.0.0
@@ -354,7 +355,7 @@ The `Repository` object is a singleton that provides all data access operations:
 
 **Key Dependencies:**
 
-- Kotlin 2.2.21 with coroutines 1.8.0
+- Kotlin 2.5.0 with coroutines 1.8.0
 - Mordant 3.0.2 (Terminal UI)
 - Exposed 1.0.0 (Type-safe SQL)
 - OpenPDF 3.0.3 (PDF generation)

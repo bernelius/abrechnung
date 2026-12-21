@@ -65,4 +65,4 @@ report:
     ./gradlew koverHtmlReport
 
 bump-mitm:
-    nix run .#packages.x86_64-linux.abrechnung.mitmCache.updateScript
+    "$(nix build .#packages.x86_64-linux.abrechnung.mitmCache.updateScript --no-link --print-out-paths)"
