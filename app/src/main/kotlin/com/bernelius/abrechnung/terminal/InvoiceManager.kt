@@ -51,10 +51,8 @@ class InvoiceManager(
                 "m" -> {
                     listUnpaidInvoices()
                 }
-
                 "s" -> { // listPaidInvoices()
                 }
-
                 "q" -> {
                     exit()
                 }

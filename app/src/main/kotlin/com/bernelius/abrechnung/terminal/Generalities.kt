@@ -114,6 +114,7 @@ fun validationLoop(
     onSuccess: (String) -> Unit = {},
     vararg validators: Validator,
     maskInput: Boolean = false,
+    inputModifier: ((String) -> String)? = null
 ): String =
     validationLoop(
         message = Text(th.dim(message)),
@@ -123,6 +124,7 @@ fun validationLoop(
         onSuccess = onSuccess,
         *validators,
         maskInput = maskInput,
+        inputModifier = inputModifier
     )
 
 fun validationLoop(
@@ -133,6 +135,7 @@ fun validationLoop(
     onSuccess: (String) -> Unit = {},
     vararg validators: Validator,
     maskInput: Boolean = false,
+    inputModifier: ((String) -> String)? = null
 ): String {
     scene.addRow(message)
     var pos = scene.display()
@@ -143,7 +146,11 @@ fun validationLoop(
             pos = scene.display()
             scene.removeLast()
         }
-        result = validateInput(reader.readAndCenter(prefill = prefill, pos = pos, mask = maskInput), *validators)
+        var input = reader.readAndCenter(prefill = prefill, pos = pos, mask = maskInput)
+        if (inputModifier != null) {
+            input = inputModifier(input)
+        }
+        result = validateInput(input)
     } while (result is Outcome.Error)
     val value = (result as Outcome.Success).value
     // Remove the prompt
