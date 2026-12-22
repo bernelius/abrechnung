@@ -186,7 +186,7 @@ data class InvoiceDTO(
     var recipient: RecipientDTO,
 ) {
     val subtotal: Double
-        get() = invoiceItems.sumOf { it.subtotal }
+        get() = invoiceItems.sumOf { it.total }
 
     val vatAmount: Double
         get() = (subtotal * (vatRate.toDouble() / 100)).toBigDecimal().setScale(2, RoundingMode.HALF_UP).toDouble()
@@ -205,7 +205,7 @@ data class InvoiceItemDTO(
     var unitPrice: Double = 0.0,
     var discount: Int = 0,
 ) {
-    val subtotal: Double
+    val total: Double
         get() =
             quantity *
                     (unitPrice - unitPrice * (discount.toDouble() / 100))
