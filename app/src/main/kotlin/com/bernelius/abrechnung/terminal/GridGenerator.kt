@@ -14,7 +14,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 abstract class GridGenerator<T>(
-    val content: List<T>,
+    val content: MutableList<T>,
     val maxHeight: Int,
 ) {
     var tableIndex = 0
