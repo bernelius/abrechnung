@@ -51,8 +51,10 @@ class InvoiceManager(
                 "m" -> {
                     listUnpaidInvoices()
                 }
+
                 "s" -> { // listPaidInvoices()
                 }
+
                 "q" -> {
                     exit()
                 }
@@ -293,7 +295,7 @@ class InvoiceManager(
                         cell(item.unitPrice.toString())
                         cell(item.quantity.toString())
                         cell(item.discount.toString() + "%")
-                        cell(item.subtotal.toString())
+                        cell(item.total.toString())
                     }
                 }
                 row {

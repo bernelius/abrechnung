@@ -609,7 +609,7 @@ class InvoiceCreator(
                                         if (item.discount > 0) cell("${item.discount}%")
                                         else cell("")
                                     }
-                                    cell((item.unitPrice - item.unitPrice * item.discount / 100) * item.quantity)
+                                    cell(item.total)
                                 }
                             }
                         }

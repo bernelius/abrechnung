@@ -234,7 +234,7 @@ private fun generatePdfLogic(
             itemsTable.addCell(createCell(item.quantity.toString(), regularFontSmall, Element.ALIGN_RIGHT))
             itemsTable.addCell(createCell("%.2f".format(item.unitPrice), regularFontSmall, Element.ALIGN_RIGHT))
             itemsTable.addCell(createCell("${item.discount}%", regularFontSmall, Element.ALIGN_RIGHT))
-            itemsTable.addCell(createCell("%.2f".format(item.subtotal), regularFontSmall, Element.ALIGN_RIGHT))
+            itemsTable.addCell(createCell("%.2f".format(item.total), regularFontSmall, Element.ALIGN_RIGHT))
         }
         document.add(itemsTable)
 
