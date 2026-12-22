@@ -150,7 +150,7 @@ fun validationLoop(
         if (inputModifier != null) {
             input = inputModifier(input)
         }
-        result = validateInput(input)
+        result = validateInput(input, *validators)
     } while (result is Outcome.Error)
     val value = (result as Outcome.Success).value
     // Remove the prompt

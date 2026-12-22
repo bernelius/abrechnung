@@ -8,6 +8,7 @@ import com.bernelius.abrechnung.utils.TimeSlice.ZoomLevel
 import com.bernelius.abrechnung.utils.getOutputDir
 import com.github.ajalt.mordant.rendering.BorderType
 import com.github.ajalt.mordant.rendering.TextAlign
+import com.github.ajalt.mordant.rendering.TextStyle
 import com.github.ajalt.mordant.rendering.Widget
 import com.github.ajalt.mordant.table.Borders
 import com.github.ajalt.mordant.table.ColumnWidth
@@ -27,8 +28,10 @@ import com.bernelius.abrechnung.theme.Theme as th
 class ReportGridGenerator(
     val invoices: List<InvoiceDTO>,
     maxHeight: Int,
+    var borderColor: TextStyle = th.secondary
+
     // we take rows from maxHeight because we need space for totals at the bottom and descriptors at the top
-) : GridGenerator<InvoiceDTO>(invoices, maxHeight - 10) {
+) : GridGenerator<InvoiceDTO>(invoices.toMutableList(), maxHeight - 10) {
 
     private val timeSlice = TimeSlice(
         start = invoices.first().invoiceDate,
