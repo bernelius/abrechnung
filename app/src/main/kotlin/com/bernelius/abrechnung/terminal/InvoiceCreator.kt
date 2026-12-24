@@ -31,6 +31,7 @@ import com.github.ajalt.mordant.table.table
 import com.github.ajalt.mordant.widgets.Padding
 import com.github.ajalt.mordant.widgets.Panel
 import com.github.ajalt.mordant.widgets.Text
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -88,7 +89,7 @@ class InvoiceCreator(
         }
     }
 
-    suspend fun changeDueDateOffset(
+    fun changeDueDateOffset(
         vatDateConfig: VatDateConfigDTO,
         idx: Int,
     ) {
@@ -116,7 +117,7 @@ class InvoiceCreator(
         )
     }
 
-    suspend fun changeInvoiceDateOffset(
+    fun changeInvoiceDateOffset(
         vatDateConfig: VatDateConfigDTO,
         idx: Int,
     ) {
@@ -143,7 +144,7 @@ class InvoiceCreator(
         )
     }
 
-    suspend fun changeVatRate(
+    fun changeVatRate(
         vatDateConfig: VatDateConfigDTO,
         idx: Int,
     ) {
@@ -171,7 +172,7 @@ class InvoiceCreator(
         )
     }
 
-    suspend fun editDefaults(vatDateConfig: VatDateConfigDTO): VatDateConfigDTO {
+    fun editDefaults(vatDateConfig: VatDateConfigDTO): VatDateConfigDTO {
         val idx =
             mainScene.addRow(
                 createVatGrid(
@@ -217,7 +218,7 @@ class InvoiceCreator(
         return vatDateConfig
     }
 
-    suspend fun changeQuantity(
+    fun changeQuantity(
         idx: Int,
         invoiceItem: InvoiceItemDTO,
     ) {
@@ -237,7 +238,7 @@ class InvoiceCreator(
         )
     }
 
-    suspend fun changeUnitPrice(
+    fun changeUnitPrice(
         idx: Int,
         // invoice: InvoiceInputDTO,
         invoiceItem: InvoiceItemDTO,
@@ -258,7 +259,7 @@ class InvoiceCreator(
         )
     }
 
-    suspend fun changeDescription(
+    fun changeDescription(
         idx: Int,
         // invoice: InvoiceInputDTO,
         invoiceItem: InvoiceItemDTO,
@@ -279,7 +280,7 @@ class InvoiceCreator(
         )
     }
 
-    suspend fun addDiscount(
+    fun addDiscount(
         idx: Int,
         // invoice: InvoiceInputDTO,
         invoiceItem: InvoiceItemDTO,
@@ -446,6 +447,8 @@ class InvoiceCreator(
                 writer.withLoading({
                     Repository.saveInvoice(invoice).let { Repository.findInvoiceById(it) }
                 }, message = "saving invoice", scene = mainScene)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 return exitToMainMenu(writer, reader, Text(th.error("${e.message}")))
             }
@@ -507,15 +510,21 @@ class InvoiceCreator(
     }
 
 
-    class InvoiceGridGenerator(content: MutableList<InvoiceItemDTO>, maxHeight: Int, val currency: String) :
+    class InvoiceGridGenerator(
+        content: MutableList<InvoiceItemDTO>,
+        maxHeight: Int,
+        val currency: String,
+        private var borderTheme: TextStyle = th.dim
+    ) :
         GridGenerator<InvoiceItemDTO>(content = content, maxHeight = maxHeight) {
-
-        val current: InvoiceItemDTO
-            get() = content.last()
 
 
         init {
             refresh()
+        }
+
+        fun setBorders(theme: TextStyle) {
+            borderTheme = theme
         }
 
         fun discountExists(): Boolean {
@@ -551,11 +560,11 @@ class InvoiceCreator(
                 val pan = Panel(
                     title = pageTitle,
                     titleAlign = TextAlign.RIGHT,
-                    borderStyle = th.secondary,
+                    borderStyle = borderTheme,
                     content = table {
                         cellBorders = Borders.BOTTOM_RIGHT
                         borderType = BorderType.ROUNDED
-                        borderStyle = th.secondary
+                        borderStyle = borderTheme
                         // Description
                         column(cellCount++) {
                             width = ColumnWidth(1)
@@ -600,7 +609,9 @@ class InvoiceCreator(
 
                         body {
                             items.forEach { item ->
+                                val last = item == items.last()
                                 row {
+                                    if (last) cellBorders = Borders.RIGHT
                                     length++
                                     cell(item.description)
                                     cell(item.unitPrice)
@@ -609,7 +620,7 @@ class InvoiceCreator(
                                         if (item.discount > 0) cell("${item.discount}%")
                                         else cell("")
                                     }
-                                    cell(item.total)
+                                    cell(item.total) { if (last) cellBorders = Borders.NONE }
                                 }
                             }
                         }
