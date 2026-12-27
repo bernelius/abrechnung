@@ -154,6 +154,7 @@ data class InvoiceInputDTO(
     var vatRate: Int,
     val currency: String,
     var invoiceItems: List<InvoiceItemDTO>,
+    var currentInvoiceIdx: Int = 0,
     var recipient: RecipientDTO?,
 ) {
     companion object {
@@ -205,6 +206,14 @@ data class InvoiceItemDTO(
     var unitPrice: Double = 0.0,
     var discount: Int = 0,
 ) {
+    enum class InvoiceItemField {
+        DESCRIPTION,
+        QUANTITY,
+        UNIT_PRICE,
+        DISCOUNT,
+        NONE
+    }
+
     val total: Double
         get() =
             quantity *
@@ -237,4 +246,4 @@ data class InvoiceItemDTO(
                 isBetweenZeroAndHundred,
             )
     }
-}
+} 

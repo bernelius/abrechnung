@@ -55,6 +55,7 @@ interface Writer {
     val t: Terminal
 
     fun print(scene: Scene): Int
+    fun printOverlay(panel: Panel): Int
 
     suspend fun <T> withLoading(
         block: suspend () -> T,
@@ -212,7 +213,9 @@ class MordantScene(
     override fun display(): Int = ui.print(this)
 }
 
-val isCorrectYesNo = Text("Is this correct? ${th.success("y")}${th.norm("/")}${th.error("n")}")
+val yesNo = "${th.success("y")}${th.norm("/")}${th.error("n")}"
+val areYouSureYesNo = Text("Are you sure? $yesNo")
+val isCorrectYesNo = Text("Is this correct? $yesNo")
 
 class MordantUI(
     override val t: Terminal = Terminal(),
@@ -417,8 +420,8 @@ class MordantUI(
         t.cursor.show()
     }
 
-    private fun printOverlay(widget: Panel): Int {
-        val lines = t.render(widget).split("\n")
+    override fun printOverlay(panel: Panel): Int {
+        val lines = t.render(panel).split("\n")
         val width = lines[0].visualLength()
         var pos = (t.size.height - lines.size) / 2
         for (line in lines) {
