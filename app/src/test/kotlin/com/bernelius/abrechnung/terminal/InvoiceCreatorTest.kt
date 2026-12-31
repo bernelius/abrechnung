@@ -53,6 +53,32 @@ class InvoiceCreatorTest {
             today = today,
         )
 
+    private fun createInvoiceGridGenerator(
+        items: List<InvoiceItemDTO>,
+        currency: String = config.currency,
+        scene: MockScene? = null,
+    ): InvoiceCreator.InvoiceGridGenerator {
+        val content = items.toMutableList()
+        val invoice =
+            InvoiceInputDTO(
+                invoiceDate = today,
+                dueDate = today.plusDays(14),
+                vatRate = 25,
+                currency = currency,
+                invoiceItems = content,
+                recipient = null,
+            )
+        val gridGenerator =
+            InvoiceCreator.InvoiceGridGenerator(
+                invoice = invoice,
+                content = content,
+                maxHeight = 100,
+                currency = currency,
+            )
+        scene?.addRow(gridGenerator.table.widget)
+        return gridGenerator
+    }
+
     private fun Scene.hasError(message: String): Boolean = rows.any { (it.contents as String).contains(message) }
 
     @BeforeEach
@@ -288,33 +314,33 @@ class InvoiceCreatorTest {
     @Test
     fun `subtotal with zero quantity is zero`() {
         val item = InvoiceItemDTO(description = "Test", quantity = 0, unitPrice = 100.0, discount = 0)
-        assertEquals(0.0, item.subtotal, 0.001)
+        assertEquals(0.0, item.total, 0.001)
     }
 
     @Test
     fun `subtotal with zero unit price is zero`() {
         val item = InvoiceItemDTO(description = "Test", quantity = 10, unitPrice = 0.0, discount = 0)
-        assertEquals(0.0, item.subtotal, 0.001)
+        assertEquals(0.0, item.total, 0.001)
     }
 
     @Test
     fun `subtotal with no discount calculates correctly`() {
         val item = InvoiceItemDTO(description = "Test", quantity = 5, unitPrice = 100.0, discount = 0)
-        assertEquals(500.0, item.subtotal, 0.001)
+        assertEquals(500.0, item.total, 0.001)
     }
 
     @Test
     fun `subtotal with 50 percent discount calculates correctly`() {
         val item = InvoiceItemDTO(description = "Test", quantity = 10, unitPrice = 100.0, discount = 50)
         // 10 * (100 - 100*0.5) = 10 * 50 = 500
-        assertEquals(500.0, item.subtotal, 0.001)
+        assertEquals(500.0, item.total, 0.001)
     }
 
     @Test
     fun `subtotal with 100 percent discount is zero`() {
         val item = InvoiceItemDTO(description = "Test", quantity = 10, unitPrice = 100.0, discount = 100)
         // 10 * (100 - 100*1.0) = 10 * 0 = 0
-        assertEquals(0.0, item.subtotal, 0.001)
+        assertEquals(0.0, item.total, 0.001)
     }
 
     @Test
@@ -322,7 +348,7 @@ class InvoiceCreatorTest {
         val item = InvoiceItemDTO(description = "Test", quantity = 3, unitPrice = 33.33, discount = 0)
         // 3 * 33.33 = 99.99
         val expected = 99.99
-        assertEquals(expected, item.subtotal, 0.001)
+        assertEquals(expected, item.total, 0.001)
     }
 
     @Test
@@ -330,7 +356,7 @@ class InvoiceCreatorTest {
         val item = InvoiceItemDTO(description = "Test", quantity = 1, unitPrice = 100.0, discount = 33)
         // 1 * (100 - 33) = 67, but let's verify rounding
         val expected = 67.0
-        assertEquals(expected, item.subtotal, 0.001)
+        assertEquals(expected, item.total, 0.001)
     }
 
     @Test
@@ -339,15 +365,15 @@ class InvoiceCreatorTest {
         val maxSafe = Double.MAX_VALUE / 1e10
         val item = InvoiceItemDTO(description = "Test", quantity = 1_000_000, unitPrice = maxSafe, discount = 0)
         // Should not overflow
-        assertTrue(item.subtotal.isFinite())
+        assertTrue(item.total.isFinite())
     }
 
     @Test
     fun `subtotal is calculated consistently on multiple accesses`() {
         val item = InvoiceItemDTO(description = "Test", quantity = 5, unitPrice = 99.99, discount = 15)
-        val first = item.subtotal
-        val second = item.subtotal
-        val third = item.subtotal
+        val first = item.total
+        val second = item.total
+        val third = item.total
         assertEquals(first, second, 0.001)
         assertEquals(second, third, 0.001)
     }
@@ -360,18 +386,10 @@ class InvoiceCreatorTest {
             val reader = MockReader("10")
             val scene = MockScene()
             val creator = createInvoiceCreator(reader, scene)
-            val invoice =
-                InvoiceInputDTO(
-                    invoiceDate = today,
-                    dueDate = today.plusDays(14),
-                    vatRate = 25,
-                    currency = "SEK",
-                    invoiceItems = emptyList(),
-                    recipient = null,
-                )
             val item = InvoiceItemDTO()
+            val gridGenerator = createInvoiceGridGenerator(listOf(item), scene = scene)
 
-            creator.changeQuantity(0, invoice, item)
+            creator.changeQuantity(0, gridGenerator, item)
 
             assertEquals(10, item.quantity)
         }
@@ -382,18 +400,10 @@ class InvoiceCreatorTest {
             val reader = MockReader("invalid", "5")
             val scene = MockScene()
             val creator = createInvoiceCreator(reader, scene)
-            val invoice =
-                InvoiceInputDTO(
-                    invoiceDate = today,
-                    dueDate = today.plusDays(14),
-                    vatRate = 25,
-                    currency = "SEK",
-                    invoiceItems = emptyList(),
-                    recipient = null,
-                )
             val item = InvoiceItemDTO()
+            val gridGenerator = createInvoiceGridGenerator(listOf(item), scene = scene)
 
-            creator.changeQuantity(0, invoice, item)
+            creator.changeQuantity(0, gridGenerator, item)
 
             assertTrue(scene.hasError("Must be a valid integer"))
             assertEquals(5, item.quantity)
@@ -405,18 +415,10 @@ class InvoiceCreatorTest {
             val reader = MockReader("0", "5")
             val scene = MockScene()
             val creator = createInvoiceCreator(reader, scene)
-            val invoice =
-                InvoiceInputDTO(
-                    invoiceDate = today,
-                    dueDate = today.plusDays(14),
-                    vatRate = 25,
-                    currency = "SEK",
-                    invoiceItems = emptyList(),
-                    recipient = null,
-                )
             val item = InvoiceItemDTO()
+            val gridGenerator = createInvoiceGridGenerator(listOf(item), scene = scene)
 
-            creator.changeQuantity(0, invoice, item)
+            creator.changeQuantity(0, gridGenerator, item)
 
             assertTrue(scene.hasError("greater than or equal to 1"))
             assertEquals(5, item.quantity)
@@ -428,18 +430,10 @@ class InvoiceCreatorTest {
             val reader = MockReader("-5", "3")
             val scene = MockScene()
             val creator = createInvoiceCreator(reader, scene)
-            val invoice =
-                InvoiceInputDTO(
-                    invoiceDate = today,
-                    dueDate = today.plusDays(14),
-                    vatRate = 25,
-                    currency = "SEK",
-                    invoiceItems = emptyList(),
-                    recipient = null,
-                )
             val item = InvoiceItemDTO()
+            val gridGenerator = createInvoiceGridGenerator(listOf(item), scene = scene)
 
-            creator.changeQuantity(0, invoice, item)
+            creator.changeQuantity(0, gridGenerator, item)
 
             assertTrue(scene.hasError("greater than or equal to 1"))
             assertEquals(3, item.quantity)
@@ -451,18 +445,10 @@ class InvoiceCreatorTest {
             val reader = MockReader("99.99")
             val scene = MockScene()
             val creator = createInvoiceCreator(reader, scene)
-            val invoice =
-                InvoiceInputDTO(
-                    invoiceDate = today,
-                    dueDate = today.plusDays(14),
-                    vatRate = 25,
-                    currency = "SEK",
-                    invoiceItems = emptyList(),
-                    recipient = null,
-                )
             val item = InvoiceItemDTO()
+            val gridGenerator = createInvoiceGridGenerator(listOf(item), scene = scene)
 
-            creator.changeUnitPrice(0, invoice, item)
+            creator.changeUnitPrice(0, gridGenerator, item)
 
             assertEquals(99.99, item.unitPrice, 0.001)
         }
@@ -474,18 +460,10 @@ class InvoiceCreatorTest {
             val reader = MockReader("0")
             val scene = MockScene()
             val creator = createInvoiceCreator(reader, scene)
-            val invoice =
-                InvoiceInputDTO(
-                    invoiceDate = today,
-                    dueDate = today.plusDays(14),
-                    vatRate = 25,
-                    currency = "SEK",
-                    invoiceItems = emptyList(),
-                    recipient = null,
-                )
             val item = InvoiceItemDTO()
+            val gridGenerator = createInvoiceGridGenerator(listOf(item), scene = scene)
 
-            creator.changeUnitPrice(0, invoice, item)
+            creator.changeUnitPrice(0, gridGenerator, item)
 
             assertEquals(0.0, item.unitPrice, 0.001)
         }
@@ -496,18 +474,10 @@ class InvoiceCreatorTest {
             val reader = MockReader("-10", "50")
             val scene = MockScene()
             val creator = createInvoiceCreator(reader, scene)
-            val invoice =
-                InvoiceInputDTO(
-                    invoiceDate = today,
-                    dueDate = today.plusDays(14),
-                    vatRate = 25,
-                    currency = "SEK",
-                    invoiceItems = emptyList(),
-                    recipient = null,
-                )
             val item = InvoiceItemDTO()
+            val gridGenerator = createInvoiceGridGenerator(listOf(item), scene = scene)
 
-            creator.changeUnitPrice(0, invoice, item)
+            creator.changeUnitPrice(0, gridGenerator, item)
 
             assertTrue(scene.hasError("must not be negative"))
             assertEquals(50.0, item.unitPrice, 0.001)
@@ -519,18 +489,10 @@ class InvoiceCreatorTest {
             val reader = MockReader("Consulting Services")
             val scene = MockScene()
             val creator = createInvoiceCreator(reader, scene)
-            val invoice =
-                InvoiceInputDTO(
-                    invoiceDate = today,
-                    dueDate = today.plusDays(14),
-                    vatRate = 25,
-                    currency = "SEK",
-                    invoiceItems = emptyList(),
-                    recipient = null,
-                )
             val item = InvoiceItemDTO()
+            val gridGenerator = createInvoiceGridGenerator(listOf(item), scene = scene)
 
-            creator.changeDescription(0, invoice, item)
+            creator.changeDescription(0, gridGenerator, item)
 
             assertEquals("Consulting Services", item.description)
         }
@@ -541,18 +503,10 @@ class InvoiceCreatorTest {
             val reader = MockReader("", "Valid Description")
             val scene = MockScene()
             val creator = createInvoiceCreator(reader, scene)
-            val invoice =
-                InvoiceInputDTO(
-                    invoiceDate = today,
-                    dueDate = today.plusDays(14),
-                    vatRate = 25,
-                    currency = "SEK",
-                    invoiceItems = emptyList(),
-                    recipient = null,
-                )
             val item = InvoiceItemDTO()
+            val gridGenerator = createInvoiceGridGenerator(listOf(item), scene = scene)
 
-            creator.changeDescription(0, invoice, item)
+            creator.changeDescription(0, gridGenerator, item)
 
             assertTrue(scene.hasError("cannot be left blank"))
             assertEquals("Valid Description", item.description)
@@ -564,18 +518,10 @@ class InvoiceCreatorTest {
             val reader = MockReader("   ", "Valid Description")
             val scene = MockScene()
             val creator = createInvoiceCreator(reader, scene)
-            val invoice =
-                InvoiceInputDTO(
-                    invoiceDate = today,
-                    dueDate = today.plusDays(14),
-                    vatRate = 25,
-                    currency = "SEK",
-                    invoiceItems = emptyList(),
-                    recipient = null,
-                )
             val item = InvoiceItemDTO()
+            val gridGenerator = createInvoiceGridGenerator(listOf(item), scene = scene)
 
-            creator.changeDescription(0, invoice, item)
+            creator.changeDescription(0, gridGenerator, item)
 
             assertTrue(scene.hasError("cannot be left blank"))
             assertEquals("Valid Description", item.description)
@@ -587,18 +533,10 @@ class InvoiceCreatorTest {
             val reader = MockReader("25")
             val scene = MockScene()
             val creator = createInvoiceCreator(reader, scene)
-            val invoice =
-                InvoiceInputDTO(
-                    invoiceDate = today,
-                    dueDate = today.plusDays(14),
-                    vatRate = 25,
-                    currency = "SEK",
-                    invoiceItems = emptyList(),
-                    recipient = null,
-                )
             val item = InvoiceItemDTO()
+            val gridGenerator = createInvoiceGridGenerator(listOf(item), scene = scene)
 
-            creator.addDiscount(0, invoice, item)
+            creator.addDiscount(0, gridGenerator, item)
 
             assertEquals(25, item.discount)
         }
@@ -609,18 +547,10 @@ class InvoiceCreatorTest {
             val reader = MockReader("0")
             val scene = MockScene()
             val creator = createInvoiceCreator(reader, scene)
-            val invoice =
-                InvoiceInputDTO(
-                    invoiceDate = today,
-                    dueDate = today.plusDays(14),
-                    vatRate = 25,
-                    currency = "SEK",
-                    invoiceItems = emptyList(),
-                    recipient = null,
-                )
             val item = InvoiceItemDTO()
+            val gridGenerator = createInvoiceGridGenerator(listOf(item), scene = scene)
 
-            creator.addDiscount(0, invoice, item)
+            creator.addDiscount(0, gridGenerator, item)
 
             assertEquals(0, item.discount)
         }
@@ -631,18 +561,10 @@ class InvoiceCreatorTest {
             val reader = MockReader("100")
             val scene = MockScene()
             val creator = createInvoiceCreator(reader, scene)
-            val invoice =
-                InvoiceInputDTO(
-                    invoiceDate = today,
-                    dueDate = today.plusDays(14),
-                    vatRate = 25,
-                    currency = "SEK",
-                    invoiceItems = emptyList(),
-                    recipient = null,
-                )
             val item = InvoiceItemDTO()
+            val gridGenerator = createInvoiceGridGenerator(listOf(item), scene = scene)
 
-            creator.addDiscount(0, invoice, item)
+            creator.addDiscount(0, gridGenerator, item)
 
             assertEquals(100, item.discount)
         }
@@ -653,18 +575,10 @@ class InvoiceCreatorTest {
             val reader = MockReader("150", "50")
             val scene = MockScene()
             val creator = createInvoiceCreator(reader, scene)
-            val invoice =
-                InvoiceInputDTO(
-                    invoiceDate = today,
-                    dueDate = today.plusDays(14),
-                    vatRate = 25,
-                    currency = "SEK",
-                    invoiceItems = emptyList(),
-                    recipient = null,
-                )
             val item = InvoiceItemDTO()
+            val gridGenerator = createInvoiceGridGenerator(listOf(item), scene = scene)
 
-            creator.addDiscount(0, invoice, item)
+            creator.addDiscount(0, gridGenerator, item)
 
             assertTrue(scene.hasError("between 0 and 100"))
             assertEquals(50, item.discount)
@@ -676,18 +590,10 @@ class InvoiceCreatorTest {
             val reader = MockReader("-10", "25")
             val scene = MockScene()
             val creator = createInvoiceCreator(reader, scene)
-            val invoice =
-                InvoiceInputDTO(
-                    invoiceDate = today,
-                    dueDate = today.plusDays(14),
-                    vatRate = 25,
-                    currency = "SEK",
-                    invoiceItems = emptyList(),
-                    recipient = null,
-                )
             val item = InvoiceItemDTO()
+            val gridGenerator = createInvoiceGridGenerator(listOf(item), scene = scene)
 
-            creator.addDiscount(0, invoice, item)
+            creator.addDiscount(0, gridGenerator, item)
 
             assertTrue(scene.hasError("between 0 and 100"))
             assertEquals(25, item.discount)
@@ -703,7 +609,7 @@ class InvoiceCreatorTest {
             )
         val currentItem = InvoiceItemDTO(description = "Item 2", quantity = 1, unitPrice = 50.0, discount = 0)
 
-        val table = invoiceItemTable(items, currentItem, "SEK")
+        val table = createInvoiceGridGenerator(items + currentItem, "SEK").table.widget
 
         assertNotNull(table)
         // The table should render without discount column when all discounts are 0
@@ -717,7 +623,7 @@ class InvoiceCreatorTest {
             )
         val currentItem = InvoiceItemDTO(description = "Item 2", quantity = 1, unitPrice = 50.0, discount = 0)
 
-        val table = invoiceItemTable(items, currentItem, "SEK")
+        val table = createInvoiceGridGenerator(items + currentItem, "SEK").table.widget
 
         assertNotNull(table)
         // The table should render with discount column when any discount > 0
@@ -728,7 +634,7 @@ class InvoiceCreatorTest {
         val items = emptyList<InvoiceItemDTO>()
         val currentItem = InvoiceItemDTO(description = "First Item", quantity = 1, unitPrice = 100.0, discount = 0)
 
-        val table = invoiceItemTable(items, currentItem, "SEK")
+        val table = createInvoiceGridGenerator(items + currentItem, "SEK").table.widget
 
         assertNotNull(table)
     }
@@ -742,7 +648,7 @@ class InvoiceCreatorTest {
             )
         val currentItem = InvoiceItemDTO(description = "Item 3", quantity = 3, unitPrice = 75.0, discount = 0)
 
-        val table = invoiceItemTable(items, currentItem, "SEK")
+        val table = createInvoiceGridGenerator(items + currentItem, "SEK").table.widget
 
         assertNotNull(table)
         // Column should show because at least one item has discount
@@ -756,7 +662,7 @@ class InvoiceCreatorTest {
             )
         val currentItem = InvoiceItemDTO(description = "Current", quantity = 0, unitPrice = 100.0, discount = 0)
 
-        val table = invoiceItemTable(items, currentItem, "SEK")
+        val table = createInvoiceGridGenerator(items + currentItem, "SEK").table.widget
 
         assertNotNull(table)
     }
@@ -769,7 +675,7 @@ class InvoiceCreatorTest {
             )
         val currentItem = InvoiceItemDTO(description = "Current", quantity = 1, unitPrice = 50.0, discount = 100)
 
-        val table = invoiceItemTable(items, currentItem, "USD")
+        val table = createInvoiceGridGenerator(items + currentItem, "USD").table.widget
 
         assertNotNull(table)
     }
@@ -782,7 +688,7 @@ class InvoiceCreatorTest {
             )
         val currentItem = InvoiceItemDTO(description = "Current", quantity = 1, unitPrice = 50.0, discount = 0)
 
-        val table = invoiceItemTable(items, currentItem, "EUR")
+        val table = createInvoiceGridGenerator(items + currentItem, "EUR").table.widget
 
         assertNotNull(table)
     }
@@ -796,7 +702,7 @@ class InvoiceCreatorTest {
             )
         val currentItem = InvoiceItemDTO(description = "Current", quantity = 1, unitPrice = 50.0, discount = 0)
 
-        val table = invoiceItemTable(items, currentItem, "SEK")
+        val table = createInvoiceGridGenerator(items + currentItem, "SEK").table.widget
 
         assertNotNull(table)
     }
@@ -814,7 +720,7 @@ class InvoiceCreatorTest {
             )
         val currentItem = InvoiceItemDTO(description = "Current & More", quantity = 1, unitPrice = 50.0, discount = 0)
 
-        val table = invoiceItemTable(items, currentItem, "SEK")
+        val table = createInvoiceGridGenerator(items + currentItem, "SEK").table.widget
 
         assertNotNull(table)
     }
@@ -900,23 +806,15 @@ class InvoiceCreatorTest {
             val reader = MockReader("10", "20")
             val scene = MockScene()
             val creator = createInvoiceCreator(reader, scene)
-            val invoice =
-                InvoiceInputDTO(
-                    invoiceDate = today,
-                    dueDate = today.plusDays(14),
-                    vatRate = 25,
-                    currency = "SEK",
-                    invoiceItems = emptyList(),
-                    recipient = null,
-                )
             val item = InvoiceItemDTO()
+            val gridGenerator = createInvoiceGridGenerator(listOf(item), scene = scene)
 
             // First change
-            creator.changeQuantity(0, invoice, item)
+            creator.changeQuantity(0, gridGenerator, item)
             assertEquals(10, item.quantity)
 
             // Second change - MockReader returns next value
-            creator.changeQuantity(0, invoice, item)
+            creator.changeQuantity(0, gridGenerator, item)
             assertEquals(20, item.quantity)
         }
 
@@ -926,23 +824,15 @@ class InvoiceCreatorTest {
             val reader = MockReader("invalid", "5", "10")
             val scene = MockScene()
             val creator = createInvoiceCreator(reader, scene)
-            val invoice =
-                InvoiceInputDTO(
-                    invoiceDate = today,
-                    dueDate = today.plusDays(14),
-                    vatRate = 25,
-                    currency = "SEK",
-                    invoiceItems = emptyList(),
-                    recipient = null,
-                )
             val item = InvoiceItemDTO()
+            val gridGenerator = createInvoiceGridGenerator(listOf(item), scene = scene)
 
             // First change with invalid, then valid 5
-            creator.changeQuantity(0, invoice, item)
+            creator.changeQuantity(0, gridGenerator, item)
             assertEquals(5, item.quantity)
 
             // Second change to 10
-            creator.changeQuantity(0, invoice, item)
+            creator.changeQuantity(0, gridGenerator, item)
             assertEquals(10, item.quantity)
         }
 
@@ -990,7 +880,7 @@ class InvoiceCreatorTest {
                 InvoiceItemDTO(description = "Item 2", quantity = 2, unitPrice = 50.0, discount = 100),
             )
 
-        val totalSubtotal = items.sumOf { it.subtotal }
+        val totalSubtotal = items.sumOf { it.total }
 
         assertEquals(0.0, totalSubtotal, 0.001)
     }
@@ -1005,7 +895,7 @@ class InvoiceCreatorTest {
                 InvoiceItemDTO(description = "Normal", quantity = 5, unitPrice = 20.0, discount = 0),
             )
 
-        val totalSubtotal = items.sumOf { it.subtotal }
+        val totalSubtotal = items.sumOf { it.total }
 
         assertEquals(100.0, totalSubtotal, 0.001)
     }
@@ -1020,7 +910,7 @@ class InvoiceCreatorTest {
             )
 
         val expectedTotal = 180.0 + 150.0 + 150.0 // 480
-        val actualTotal = items.sumOf { it.subtotal }
+        val actualTotal = items.sumOf { it.total }
 
         assertEquals(expectedTotal, actualTotal, 0.001)
     }
@@ -1038,7 +928,7 @@ class InvoiceCreatorTest {
 
         // 3 * 0.1 should be 0.3 but floating point might give 0.30000000000000004
         // The rounding should handle this
-        assertEquals(0.3, item.subtotal, 0.001)
+        assertEquals(0.3, item.total, 0.001)
     }
 
     @Test
@@ -1053,7 +943,7 @@ class InvoiceCreatorTest {
             )
 
         // 100 - 33% = 67, rounded
-        val subtotal = item.subtotal
+        val subtotal = item.total
         assertTrue(subtotal in 66.0..68.0)
     }
 }

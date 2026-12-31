@@ -30,7 +30,7 @@ class InvoicePDFGeneratorTest {
                     postal = "12345",
                     email = "test@test.com",
                     accountNumber = "SE123456789",
-                    orgNumber = "ORG123",
+                    _orgNumber = "ORG123",
                 ),
             )
         }
@@ -48,7 +48,7 @@ class InvoicePDFGeneratorTest {
             postal = "12345",
             email = "test@test.com",
             accountNumber = "SE123456789",
-            orgNumber = "ORG123",
+            _orgNumber = "ORG123",
         )
 
     private fun createTestInvoice(): InvoiceDTO =
