@@ -401,8 +401,14 @@ class InvoiceCreator(
                     "d" to {
                         addDiscount(gridRowIdx, gridGen, invoiceItem)
                     },
-                    "D" to {
-                        writer.printOverlay(Panel(areYouSureYesNo, padding = Padding(1, 1, 1, 1)))
+                    "x" to {
+                        writer.printOverlay(
+                            Panel(
+                                areYouSureYesNo,
+                                padding = Padding(1, 2, 1, 2),
+                                borderStyle = th.error
+                            )
+                        )
                         val ans = reader.getKeyIn("y", "n", "Escape")
                         if (ans == "y") {
                             invoiceItemList.removeAt(invoice.currentInvoiceIdx)
@@ -444,17 +450,14 @@ class InvoiceCreator(
                 )
 
             val explanations =
-                Text(
-                    """
-                    ${th.success("y) ")}Yes, and there are no more items.
-                    ${th.success("a) ")}Add one more item.
-                    ${th.info("d) ")}Add/change discount.
-                    ${th.error("D) ")}Delete the current item.
-                    ${th.error("e) ")}Edit the current item.
-                    ${th.error("q) ")}Quit to main menu.
-                    """.trimIndent(),
-                    align = TextAlign.LEFT,
-                )
+                grid {
+                    stdMenuRow("y", "yes, and there are no more items.")
+                    stdMenuRow("a", "add another item.")
+                    stdMenuRow("e", "edit item.")
+                    stdMenuRow("d", "add/change Discount.", overrideCapitalization = true)
+                    stdMenuRow("x", "Delete the current item.")
+                    stdMenuRow("q", "quit to main menu")
+                }
 
             gridGen.apply {
                 borderTheme = th.secondary
