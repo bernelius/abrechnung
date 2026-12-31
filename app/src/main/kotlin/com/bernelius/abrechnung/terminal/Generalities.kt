@@ -42,19 +42,16 @@ internal fun highlightKeyInText(
     style: TextStyle?,
     key: String,
     text: String,
-    capitalize: Boolean = true,
-    ignoreCaseOnKeyComparison: Boolean = true,
+    ignoreCase: Boolean = true
 ): String {
-    val theStyle = style ?: th.norm
+    val comparisonKey = key.uppercase()
+    val s = style ?: th.norm
     val out = StringBuilder()
     for (i in text.indices) {
         val l = text[i]
-        if (l.toString().equals(key, ignoreCase = ignoreCaseOnKeyComparison)) {
-            val styledChar =
-                l.toString().let {
-                    if (capitalize) it.uppercase() else it
-                }
-            out.append(theStyle(styledChar) + text.substring(i + 1))
+        if (l.toString().equals(comparisonKey, ignoreCase = ignoreCase)) {
+            val styledChar = s(l.toString().uppercase())
+            out.append(styledChar + text.substring(i + 1))
             break
         } else {
             out.append(l)
@@ -67,11 +64,14 @@ fun GridBuilder.stdMenuRow(
     key: String,
     text: String,
     style: TextStyle = th.primary,
+    overrideCapitalization: Boolean = false,
 ) {
     val highlightStyle = if (terminalConfig.outerHotkeys) null else style
-    val styledText = highlightKeyInText(highlightStyle, key, text)
+    val styledText =
+        highlightKeyInText(highlightStyle, key, text, !overrideCapitalization)
     return row {
-        if (terminalConfig.outerHotkeys) {
+        // fallback: if styledText is unchanged from text the key does not exist in the text.
+        if (terminalConfig.outerHotkeys || styledText == text) {
             cell(style("$key)"))
         }
         cell(styledText)
@@ -163,8 +163,8 @@ fun validationLoop(
 
 fun recipientChoiceGrid(recipients: List<RecipientDTO>): Widget {
     val lines =
-        recipients.map { recipient ->
-            Text("${th.primary(recipient.keybind.toString())}) ${recipient.companyName}")
+        recipients.map { (val companyName, val keybind) ->
+            Text("${th.primary(keybind.toString())}) $companyName")
         }
     return createGrid(*lines.chunked(2).toTypedArray(), sizes = listOf(30, 30))
 }
