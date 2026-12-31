@@ -239,7 +239,7 @@ class RepositoryTest {
                     postal = "12345",
                     email = "john@test.com",
                     accountNumber = "SE123456789",
-                    orgNumber = "ORG123",
+                    _orgNumber = "ORG123",
                 )
 
             Repository.setUserConfig(config)

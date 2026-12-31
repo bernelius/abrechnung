@@ -38,6 +38,8 @@ class MockWriter : Writer {
         return 0
     }
 
+    override fun printOverlay(widget: Widget): Int = 0
+
     override suspend fun <T> withLoading(
         block: suspend () -> T,
         message: String?,
