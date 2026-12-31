@@ -387,7 +387,7 @@ class InvoiceCreator(
             invoiceItem = invoiceItemList[invoice.currentInvoiceIdx]
             val actions: Map<String, suspend () -> Unit> =
                 mapOf(
-                    "y" to {
+                    "s" to {
                         exit()
                     },
                     "a" to {
@@ -437,26 +437,28 @@ class InvoiceCreator(
                         mainScene.replaceRow(gridRowIdx, gridGen.table.widget)
                     },
                     "j" to {
-                        gridGen.scrollDown()
+                        invoice.currentInvoiceIdx = min(invoice.currentInvoiceIdx + 1, invoice.invoiceItems.lastIndex)
+                        mainScene.replaceRow(gridRowIdx, gridGen.table.widget)
                     },
                     "ArrowUp" to {
                         invoice.currentInvoiceIdx = max(invoice.currentInvoiceIdx - 1, 0)
                         mainScene.replaceRow(gridRowIdx, gridGen.table.widget)
                     },
                     "k" to {
-                        gridGen.scrollUp()
+                        invoice.currentInvoiceIdx = max(invoice.currentInvoiceIdx - 1, 0)
+                        mainScene.replaceRow(gridRowIdx, gridGen.table.widget)
                     },
                     "q" to { throw ExitSignal() }
                 )
 
             val explanations =
                 grid {
-                    stdMenuRow("y", "yes, and there are no more items.")
+                    stdMenuRow("s", "Save/send the invoice.")
                     stdMenuRow("a", "add another item.")
-                    stdMenuRow("e", "edit item.")
-                    stdMenuRow("d", "add/change Discount.", overrideCapitalization = true)
-                    stdMenuRow("x", "Delete the current item.")
-                    stdMenuRow("q", "quit to main menu")
+                    stdMenuRow("e", "edit item.", th.secondary)
+                    stdMenuRow("d", "add/change Discount.", th.secondary, overrideCapitalization = true)
+                    if (invoice.invoiceItems.size > 1) stdMenuRow("x", "delete item.", th.error)
+                    stdMenuRow("q", "quit to main menu", th.error)
                 }
 
             gridGen.apply {
@@ -465,14 +467,12 @@ class InvoiceCreator(
                 refresh()
             }
             mainScene.replaceRow(gridRowIdx, gridGen.table.widget)
-            mainScene.addRow(th.secondary("↑"))
-            mainScene.addRow(th.secondary("Is this correct?"))
             mainScene.addRow()
             mainScene.addRow(explanations)
             mainScene.display()
             val choice = reader.getKeyIn(actions.keys)
             gridGen.borderTheme = th.dim
-            mainScene.removeLast(4)
+            mainScene.removeLast(2)
             if (invoiceItem !in invoice.invoiceItems) {
                 invoice.invoiceItems = invoice.invoiceItems.plus(invoiceItem)
                 invoice.currentInvoiceIdx++
@@ -596,6 +596,16 @@ class InvoiceCreator(
             return (this + if (selected) " " + th.primary("•") else "").trim()
         }
 
+        fun String.withArrow(now: Boolean, selectedIdx: Int, currentIdx: Int, size: Int): String {
+            // leaving this here as a no-op if it turns out users need some hints to understand how to navigate
+            // it feels too noisy with this on
+            // if (!now) return this
+            // if (selectedIdx == currentIdx) return this
+            // if (currentIdx == 0) return this + th.dim(th.secondary("↑"))
+            // if (currentIdx == size - 1) return this + th.dim(th.secondary("↓"))
+            return this
+        }
+
         override fun createTables(chunks: List<List<InvoiceItemDTO>>): List<Table> {
             val tables = mutableListOf<Table>()
 
@@ -679,6 +689,10 @@ class InvoiceCreator(
                                     "".withSelectionDot(
                                         selectedField == InvoiceItemDTO.InvoiceItemField.NONE
                                                 && invoice.currentInvoiceIdx == idx
+                                    ).withArrow(
+                                        selectedField == InvoiceItemDTO.InvoiceItemField.NONE,
+                                        invoice.currentInvoiceIdx,
+                                        idx, invoice.invoiceItems.size
                                     )
                                 )
                                 cell(

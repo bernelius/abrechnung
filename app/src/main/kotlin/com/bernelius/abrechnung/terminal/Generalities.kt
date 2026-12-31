@@ -6,6 +6,7 @@ import com.bernelius.abrechnung.terminalConfig
 import com.bernelius.abrechnung.utils.Outcome
 import com.bernelius.abrechnung.utils.renderLogo
 import com.bernelius.abrechnung.utils.validateInput
+import com.github.ajalt.mordant.rendering.TextAlign
 import com.github.ajalt.mordant.rendering.TextStyle
 import com.github.ajalt.mordant.rendering.Widget
 import com.github.ajalt.mordant.table.GridBuilder
@@ -72,7 +73,7 @@ fun GridBuilder.stdMenuRow(
     return row {
         // fallback: if styledText is unchanged from text the key does not exist in the text.
         if (terminalConfig.outerHotkeys || styledText == text) {
-            cell(style("$key)"))
+            cell(style("$key)")) { align = TextAlign.RIGHT }
         }
         cell(styledText)
     }
