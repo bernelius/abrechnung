@@ -24,61 +24,55 @@ import kotlin.math.max
 import kotlin.math.min
 import com.bernelius.abrechnung.theme.Theme as th
 
-
 class ReportGridGenerator(
     val invoices: List<InvoiceDTO>,
     maxHeight: Int,
-    var borderColor: TextStyle = th.secondary
-
+    var borderColor: TextStyle = th.secondary,
     // we take rows from maxHeight because we need space for totals at the bottom and descriptors at the top
 ) : GridGenerator<InvoiceDTO>(invoices.toMutableList(), maxHeight - 10) {
-
-    private val timeSlice = TimeSlice(
-        start = invoices.first().invoiceDate,
-        end = invoices.last().invoiceDate
-    )
+    private val timeSlice =
+        TimeSlice(
+            start = invoices.first().invoiceDate,
+            end = invoices.last().invoiceDate,
+        )
 
     var sumTotal = 0.0
     var sumExVat = 0.0
     var sumVat = 0.0
-
-    init {
-        refresh()
-    }
 
     private val zoomLevel: ZoomLevel
         get() = timeSlice.zoomLevel
 
     fun zoomToYear() {
         timeSlice.zoomToYear()
-        refresh()
+        tableIndex = 0
     }
 
     fun zoomToMonth() {
         timeSlice.zoomToMonth()
-        refresh()
+        tableIndex = 0
     }
 
     fun prevPeriod() {
         timeSlice.prevPeriod()
-        refresh()
+        tableIndex = 0
     }
 
     fun nextPeriod() {
         timeSlice.nextPeriod()
-        refresh()
+        tableIndex = 0
     }
 
-    override fun refresh() {
+    override fun buildTables(): List<Table> {
         val invoices = getInvoicesInTimeSlice()
-        tableIndex = 0
         sumTotal = invoices.sumOf { it.total }
         sumExVat = invoices.sumOf { it.total - it.vatAmount }
         sumVat = invoices.sumOf { it.vatAmount }
-        tables = createTables(
+        return createTables(
             createChunks(
-                invoices, rowHeight = ROW_HEIGHT
-            )
+                invoices,
+                rowHeight = ROW_HEIGHT,
+            ),
         )
     }
 
@@ -97,7 +91,7 @@ class ReportGridGenerator(
                     ZoomLevel.YEAR -> {
                         start.year.toString()
                     }
-                }
+                },
             )
             sb.append("_export.csv")
             val path = getOutputDir().resolve("csv").resolve(sb.toString())
@@ -128,7 +122,7 @@ class ReportGridGenerator(
                         inv.recipient.email,
                         inv.vatRate.toString(),
                         inv.vatAmount.toString(),
-                        inv.currency
+                        inv.currency,
                     )
                 }
             }
@@ -138,25 +132,26 @@ class ReportGridGenerator(
         }
     }
 
-    fun getInvoicesInTimeSlice(): List<InvoiceDTO> {
-        return invoices.filter { timeSlice.periodStart <= it.invoiceDate && timeSlice.periodEnd >= it.invoiceDate }
-    }
+    fun getInvoicesInTimeSlice(): List<InvoiceDTO> =
+        invoices.filter { timeSlice.periodStart <= it.invoiceDate && timeSlice.periodEnd >= it.invoiceDate }
 
     override fun createTables(chunks: List<List<InvoiceDTO>>): List<Table> {
         val tables = mutableListOf<Table>()
-        val options = mutableListOf(
-            "${th.primary("e)")} Export csv",
-        )
+        val options =
+            mutableListOf(
+                "${th.primary("e)")} Export csv",
+            )
         when (zoomLevel) {
             ZoomLevel.MONTH -> options.add("${th.primary("y)")} Yearly")
             ZoomLevel.YEAR -> options.add("${th.primary("m)")} Monthly")
         }
         options.add("${th.error("q)")} Cancel")
 
-        val periodOptions = arrayOf(
-            th.primary("←) "),
-            th.primary(" →)")
-        )
+        val periodOptions =
+            arrayOf(
+                th.primary("←) "),
+                th.primary(" →)"),
+            )
         if (timeSlice.periodStart <= timeSlice.start) {
             periodOptions[0] = ""
         }
@@ -168,92 +163,99 @@ class ReportGridGenerator(
             val items = chunk.map { it }
 
             var length = 0
-            val pan = Panel(
-                bottomTitle = Text(options.joinToString(separator = th.secondary(" / "))),
-                bottomTitleAlign = TextAlign.RIGHT,
-                borderStyle = th.secondary,
-                content = table {
-                    cellBorders = Borders.BOTTOM_RIGHT
-                    borderType = BorderType.ROUNDED
-                    borderStyle = th.secondary
-                    column(0) {
-                        width = ColumnWidth(1)
-                        align = TextAlign.RIGHT
-                    }
-                    column(1) {
-                        width = ColumnWidth(1)
-                        align = TextAlign.LEFT
-                    }
-                    column(2) {
-                        width = ColumnWidth(1)
-                        align = TextAlign.LEFT
-                    }
-                    column(3) {
-                        width = ColumnWidth(1)
-                        align = TextAlign.LEFT
-                    }
-                    column(4) {
-                        width = ColumnWidth(1)
-                        align = TextAlign.LEFT
-                        cellBorders = Borders.BOTTOM
-                    }
-                    header {
-                        row {
-                            length++
-                            cellBorders = Borders.BOTTOM
-                            val timeExplanation = when (zoomLevel) {
-                                ZoomLevel.YEAR -> "${timeSlice.periodStart.year} Full Year"
-                                ZoomLevel.MONTH -> "${timeSlice.periodStart.year} ${
-                                    timeSlice.periodStart.month.toString().lowercase()
-                                        .replaceFirstChar { it.titlecase(getDefault()) }
-                                }"
+            val pan =
+                Panel(
+                    bottomTitle = Text(options.joinToString(separator = th.secondary(" / "))),
+                    bottomTitleAlign = TextAlign.RIGHT,
+                    borderStyle = th.secondary,
+                    content =
+                        table {
+                            cellBorders = Borders.BOTTOM_RIGHT
+                            borderType = BorderType.ROUNDED
+                            borderStyle = th.secondary
+                            column(0) {
+                                width = ColumnWidth(1)
+                                align = TextAlign.RIGHT
                             }
-                            cell(periodOptions.joinToString(timeExplanation)) {
-                                columnSpan = 4
+                            column(1) {
+                                width = ColumnWidth(1)
                                 align = TextAlign.LEFT
                             }
-                            // This is weird, but it works. Tables.size is technically correct at this point
-                            // in time, since we are filling the list with tables as we go. on the next chunk the
-                            // table.size will grow, and continue to be correct. tableIndex will not work for anything
-                            // here, since the index is 0 while the grids are being created
-                            cell("Page [${tables.size + 1}/${chunks.size}]")
-                        }
-                        row {
-                            length++
-                            cell("Inv id")
-                            cell("Recipient")
-                            cell("Vat")
-                            cell("Total")
-                            cell("Inv Date")
-                        }
-                    }
-                    body {
-                        items.forEach { item ->
-                            row {
-                                length++
-                                cell(item.id)
-                                cell(item.recipient.companyName)
-                                cell(item.vatAmount)
-                                cell(item.total)
-                                cell(item.invoiceDate.format(DateTimeFormatter.ofPattern("d MMM")))
+                            column(2) {
+                                width = ColumnWidth(1)
+                                align = TextAlign.LEFT
                             }
-                        }
-                    }
-                    footer {
-                        row {
-                            length++
-                            cell("Total: $sumTotal - Total Ex. Vat: $sumExVat - Vat: $sumVat") {
-                                columnSpan = 5
-                                cellBorders = Borders.NONE
-                                padding = Padding(0, 0, 1, 0)
+                            column(3) {
+                                width = ColumnWidth(1)
+                                align = TextAlign.LEFT
                             }
-                        }
-                    }
-                }
-            )
+                            column(4) {
+                                width = ColumnWidth(1)
+                                align = TextAlign.LEFT
+                                cellBorders = Borders.BOTTOM
+                            }
+                            header {
+                                row {
+                                    length++
+                                    cellBorders = Borders.BOTTOM
+                                    val timeExplanation =
+                                        when (zoomLevel) {
+                                            ZoomLevel.YEAR -> {
+                                                "${timeSlice.periodStart.year} Full Year"
+                                            }
+
+                                            ZoomLevel.MONTH -> {
+                                                "${timeSlice.periodStart.year} ${
+                                                    timeSlice.periodStart.month.toString().lowercase()
+                                                        .replaceFirstChar { it.titlecase(getDefault()) }
+                                                }"
+                                            }
+                                        }
+                                    cell(periodOptions.joinToString(timeExplanation)) {
+                                        columnSpan = 4
+                                        align = TextAlign.LEFT
+                                    }
+                                    // This is weird, but it works. Tables.size is technically correct at this point
+                                    // in time, since we are filling the list with tables as we go. on the next chunk the
+                                    // table.size will grow, and continue to be correct. tableIndex will not work for anything
+                                    // here, since the index is 0 while the grids are being created
+                                    cell("Page [${tables.size + 1}/${chunks.size}]")
+                                }
+                                row {
+                                    length++
+                                    cell("Inv id")
+                                    cell("Recipient")
+                                    cell("Vat")
+                                    cell("Total")
+                                    cell("Inv Date")
+                                }
+                            }
+                            body {
+                                items.forEach { item ->
+                                    row {
+                                        length++
+                                        cell(item.id)
+                                        cell(item.recipient.companyName)
+                                        cell(item.vatAmount)
+                                        cell(item.total)
+                                        cell(item.invoiceDate.format(DateTimeFormatter.ofPattern("d MMM")))
+                                    }
+                                }
+                            }
+                            footer {
+                                row {
+                                    length++
+                                    cell("Total: $sumTotal - Total Ex. Vat: $sumExVat - Vat: $sumVat") {
+                                        columnSpan = 5
+                                        cellBorders = Borders.NONE
+                                        padding = Padding(0, 0, 1, 0)
+                                    }
+                                }
+                            }
+                        },
+                )
             length *= ROW_HEIGHT
             tables.add(Table(pan, length))
-
         }
         return tables
     }
@@ -263,16 +265,16 @@ class ReportGridGenerator(
     }
 }
 
-
-class ReportManager(private val writer: Writer, private val reader: InputReader) {
-
-    suspend fun getAllInvoices(): List<InvoiceDTO> {
-        return writer.withLoading(
+class ReportManager(
+    private val writer: Writer,
+    private val reader: InputReader,
+) {
+    suspend fun getAllInvoices(): List<InvoiceDTO> =
+        writer.withLoading(
             {
                 Repository.findAllInvoices(filter = "paid")
-            }
+            },
         )
-    }
 
     suspend fun mainMenu() {
         // these are ordered by dueDate further upstream
@@ -293,14 +295,16 @@ class ReportManager(private val writer: Writer, private val reader: InputReader)
                     "y" to { gridGen.zoomToYear() },
                     "m" to { gridGen.zoomToMonth() },
                     "e" to {
-                        val outcome = writer.withLoading({
-                            gridGen.exportToCSV()
-                        })
+                        val outcome =
+                            writer.withLoading({
+                                gridGen.exportToCSV()
+                            })
                         MordantScene(writer).apply {
-                            val msg = when (outcome) {
-                                is Outcome.Success -> "Exported to ${outcome.value}"
-                                is Outcome.Error -> outcome.message
-                            }
+                            val msg =
+                                when (outcome) {
+                                    is Outcome.Success -> "Exported to ${outcome.value}"
+                                    is Outcome.Error -> outcome.message
+                                }
                             addRow(msg)
                             display()
                         }
@@ -314,11 +318,11 @@ class ReportManager(private val writer: Writer, private val reader: InputReader)
                     "j" to { gridGen.scrollDown() },
                     "ArrowUp" to { gridGen.scrollUp() },
                     "k" to { gridGen.scrollUp() },
-                    "q" to { exit() }
+                    "q" to { exit() },
                 )
 
             val grid = gridGen.table.widget
-            val scrollbar = ScrollbarGenerator(gridGen).scrollbar
+            val scrollbar = gridGen.scrollbar
 
             MordantScene(writer).apply {
                 addRow(grid, scrollbar)

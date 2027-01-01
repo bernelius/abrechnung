@@ -6,35 +6,43 @@ import kotlin.math.max
 import com.bernelius.abrechnung.theme.Theme as th
 
 class ScrollbarGenerator<T>(
-    gridGenerator: GridGenerator<T>,
+    private val gridGenerator: GridGenerator<T>,
 ) {
-    private val _scrollbar = StringBuilder()
     val scrollbar: Widget
-        get() = Text(_scrollbar.toString())
-
-    init {
-        val table = gridGenerator.table
-        val trackHeight = table.height
-        val totalPages = gridGenerator.tables.size
-        val upTheme = if (gridGenerator.hasPrevious)
-            th.secondary else th.dim
-        val downTheme = if (gridGenerator.hasNext)
-            th.secondary else th.dim
-
-        _scrollbar.append(upTheme("↑\n"))
-        if (totalPages > 0) {
-            val thumbSize = max(1, trackHeight / totalPages)
-            val thumbPosition =
-                if (totalPages <= 1) 0 else (gridGenerator.tableIndex * (trackHeight - thumbSize)) / (totalPages - 1)
-            for (i in 0 until trackHeight) {
-                if (i in thumbPosition until (thumbPosition + thumbSize)) {
-                    _scrollbar.append(th.dim(th.secondary("█")))
+        get() {
+            val tables = gridGenerator.tables
+            val tableIndex = gridGenerator.tableIndex
+            val trackHeight = tables[tableIndex].height
+            val totalPages = tables.size
+            val upTheme =
+                if (tableIndex > 0) {
+                    th.secondary
                 } else {
-                    _scrollbar.append(th.dim("│"))
+                    th.dim
                 }
-                _scrollbar.append("\n")
+            val downTheme =
+                if (tableIndex < totalPages - 1) {
+                    th.secondary
+                } else {
+                    th.dim
+                }
+            val scrollbar = StringBuilder()
+
+            scrollbar.append(upTheme("↑\n"))
+            if (totalPages > 0) {
+                val thumbSize = max(1, trackHeight / totalPages)
+                val thumbPosition =
+                    if (totalPages <= 1) 0 else (tableIndex * (trackHeight - thumbSize)) / (totalPages - 1)
+                for (i in 0 until trackHeight) {
+                    if (i in thumbPosition until (thumbPosition + thumbSize)) {
+                        scrollbar.append(th.dim(th.secondary("█")))
+                    } else {
+                        scrollbar.append(th.dim("│"))
+                    }
+                    scrollbar.append("\n")
+                }
             }
+            scrollbar.append(downTheme("↓"))
+            return Text(scrollbar.toString())
         }
-        _scrollbar.append(downTheme("↓"))
-    }
 }

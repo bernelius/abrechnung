@@ -170,21 +170,21 @@ class UserConfigManager(
             }
         val bottomTitle =
             th.success("w) ") +
-                    "Write (save) changes" +
-                    if (noCancel) {
-                        ""
-                    } else {
-                        th.secondary(" / ") +
-                                th.error("c) ") +
-                                "Cancel"
-                    } +
-                    if (userConfig.emailSemanticallyValid()) {
-                        th.secondary(" / ") +
-                                th.dim("v) ") +
-                                "Check email"
-                    } else {
-                        ""
-                    }
+                "Write (save) changes" +
+                if (noCancel) {
+                    ""
+                } else {
+                    th.secondary(" / ") +
+                        th.error("c) ") +
+                        "Cancel"
+                } +
+                if (userConfig.emailSemanticallyValid()) {
+                    th.secondary(" / ") +
+                        th.dim("v) ") +
+                        "Check email"
+                } else {
+                    ""
+                }
 
         return Panel(
             theGrid,
@@ -449,7 +449,7 @@ class UserConfigManager(
         validationLoop(
             message =
                 "What is your SMTP user? This is usually the same as your e-mail address,\n" +
-                        "unless you want to send invoices from a different one than the one shown on your invoices.",
+                    "unless you want to send invoices from a different one than the one shown on your invoices.",
             prefill = userConfig.smtpUser ?: userConfig.email,
             reader = reader,
             scene = scene,

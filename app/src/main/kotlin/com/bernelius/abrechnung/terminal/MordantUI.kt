@@ -55,6 +55,7 @@ interface Writer {
     val t: Terminal
 
     fun print(scene: Scene): Int
+
     fun printOverlay(widget: Widget): Int
 
     suspend fun <T> withLoading(
@@ -77,6 +78,7 @@ interface InputReader {
     ): String
 
     fun getKeyIn(allowed: Set<String>): String
+
     fun getKeyIn(vararg allowed: String): String
 
     fun waitForEnter()
@@ -222,7 +224,6 @@ class MordantUI(
 ) : AutoCloseable,
     InputReader,
     Writer {
-
     init {
         t.cursor.hide()
     }
@@ -290,7 +291,8 @@ class MordantUI(
 
     override fun getKeyIn(allowed: Set<String>) =
         runBlocking {
-            t.receiveKeyEventsFlow()
+            t
+                .receiveKeyEventsFlow()
                 .mapNotNull { event ->
                     if (event.isCtrlC) {
                         throw ExitSignal()

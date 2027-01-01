@@ -34,12 +34,15 @@
 │   ├── repository/                                # Data access layer
 │   ├── terminal/                                  # TUI interface
 │   │   ├── Generalities.kt                        # Common terminal utilities
+│   │   ├── GridGenerator.kt                       # Derived paginated grid rendering
 │   │   ├── HelpScene.kt                           # Help screens
 │   │   ├── InvoiceCreator.kt                      # Invoice creation flow
 │   │   ├── InvoiceManager.kt                      # Invoice management
 │   │   ├── MordantUI.kt                           # Terminal UI wrapper
 │   │   ├── NaiveMapper.kt                         # Simple data mapping
 │   │   ├── RecipientWorld.kt                      # Customer management
+│   │   ├── ReportManager.kt                       # Paid invoice reporting
+│   │   ├── ScrollbarGenerator.kt                  # Current-state scrollbar rendering
 │   │   ├── SettingsManager.kt                     # Settings interface
 │   │   └── UserConfigManager.kt                   # User configuration UI
 │   ├── theme/                                     # Theme definitions
@@ -121,10 +124,17 @@ The application follows a layered architecture pattern:
 - Control flow signal system (ControlFlowSignal hierarchy for non-local returns)
 - Input validation helpers
 
+**Grid Rendering:**
+
+- `GridGenerator`: Builds paginated tables on access through an overridable `buildTables()` method, so widgets reflect current content without an explicit refresh step
+- `ScrollbarGenerator`: Derives its widget from a single snapshot of the current tables and page index; grids expose this as `gridGenerator.scrollbar`
+- `ReportGridGenerator`: Overrides table construction to filter the selected time period and calculate totals; period and zoom changes reset the page index
+
 **Scene Managers:**
 
 - `InvoiceCreator`: Manages the invoice creation flow
 - `InvoiceManager`: Handles viewing, marking as paid, deleting invoices
+- `ReportManager`: Handles paid invoice reporting, pagination, and CSV export
 - `RecipientWorld`: CRUD operations for customer management
 - `UserConfigManager`: User profile and email configuration
 - `SettingsManager`: Theme and language switching
@@ -340,7 +350,7 @@ The `Repository` object is a singleton that provides all data access operations:
 - Kotlin DSL (`build.gradle.kts`)
 - Shadow JAR for fat JAR creation
 - Java 24 toolchain requirement (GraalVM vendor)
-- ktlint for code formatting
+- ktlint 2.0.0 for code formatting
 - Kover for code coverage
 - GraalVM Native Image support via `org.graalvm.buildtools.native` plugin
 
@@ -349,7 +359,7 @@ The `Repository` object is a singleton that provides all data access operations:
 - `org.jetbrains.kotlin.jvm` 2.5.0
 - `org.jetbrains.kotlin.plugin.serialization` 2.5.0
 - `com.gradleup.shadow` 9.3.0
-- `org.jlleitschuh.gradle.ktlint` 14.0.1
+- `org.jlleitschuh.gradle.ktlint` 15.0.1
 - `org.graalvm.buildtools.native` 1.0.0
 - `org.jetbrains.kotlinx.kover` 0.9.8
 

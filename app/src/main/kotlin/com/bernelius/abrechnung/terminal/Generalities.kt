@@ -43,7 +43,7 @@ internal fun highlightKeyInText(
     style: TextStyle?,
     key: String,
     text: String,
-    ignoreCase: Boolean = true
+    ignoreCase: Boolean = true,
 ): String {
     val comparisonKey = key.uppercase()
     val s = style ?: th.norm
@@ -115,7 +115,7 @@ fun validationLoop(
     onSuccess: (String) -> Unit = {},
     vararg validators: Validator,
     maskInput: Boolean = false,
-    inputModifier: ((String) -> String)? = null
+    inputModifier: ((String) -> String)? = null,
 ): String =
     validationLoop(
         message = Text(th.dim(message)),
@@ -125,7 +125,7 @@ fun validationLoop(
         onSuccess = onSuccess,
         *validators,
         maskInput = maskInput,
-        inputModifier = inputModifier
+        inputModifier = inputModifier,
     )
 
 fun validationLoop(
@@ -136,7 +136,7 @@ fun validationLoop(
     onSuccess: (String) -> Unit = {},
     vararg validators: Validator,
     maskInput: Boolean = false,
-    inputModifier: ((String) -> String)? = null
+    inputModifier: ((String) -> String)? = null,
 ): String {
     scene.addRow(message)
     var pos = scene.display()

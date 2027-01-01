@@ -169,7 +169,7 @@ class InvoiceCreator(
                 )
             },
             *VatDateConfigDTO.vatRateValidators,
-            inputModifier = { it.removeSuffix("%") }
+            inputModifier = { it.removeSuffix("%") },
         )
     }
 
@@ -225,7 +225,6 @@ class InvoiceCreator(
         invoiceItem: InvoiceItemDTO,
     ) {
         gridGenerator.selectedField = InvoiceItemDTO.InvoiceItemField.QUANTITY
-        gridGenerator.refresh()
         mainScene.replaceRow(idx, gridGenerator.table.widget)
         validationLoop(
             message = "What is the quantity of units?",
@@ -234,9 +233,9 @@ class InvoiceCreator(
             scene = mainScene,
             onSuccess = { newValue ->
                 invoiceItem.quantity = newValue.toInt()
-                gridGenerator.refresh()
                 mainScene.replaceRow(
-                    idx, gridGenerator.table.widget
+                    idx,
+                    gridGenerator.table.widget,
                 )
             },
             *InvoiceItemDTO.quantityValidators,
@@ -249,7 +248,6 @@ class InvoiceCreator(
         invoiceItem: InvoiceItemDTO,
     ) {
         gridGenerator.selectedField = InvoiceItemDTO.InvoiceItemField.UNIT_PRICE
-        gridGenerator.refresh()
         mainScene.replaceRow(idx, gridGenerator.table.widget)
         validationLoop(
             message = "What is the unit price of the invoice item? In ${config.currency}",
@@ -258,9 +256,9 @@ class InvoiceCreator(
             scene = mainScene,
             onSuccess = { newValue ->
                 invoiceItem.unitPrice = newValue.toDouble()
-                gridGenerator.refresh()
                 mainScene.replaceRow(
-                    idx, gridGenerator.table.widget
+                    idx,
+                    gridGenerator.table.widget,
                 )
             },
             *InvoiceItemDTO.unitPriceValidators,
@@ -273,7 +271,6 @@ class InvoiceCreator(
         invoiceItem: InvoiceItemDTO,
     ) {
         gridGenerator.selectedField = InvoiceItemDTO.InvoiceItemField.DESCRIPTION
-        gridGenerator.refresh()
         mainScene.replaceRow(idx, gridGenerator.table.widget)
         validationLoop(
             message = "Description of invoice item:",
@@ -282,9 +279,9 @@ class InvoiceCreator(
             scene = mainScene,
             onSuccess = { newValue ->
                 invoiceItem.description = newValue
-                gridGenerator.refresh()
                 mainScene.replaceRow(
-                    idx, gridGenerator.table.widget
+                    idx,
+                    gridGenerator.table.widget,
                 )
             },
             *InvoiceItemDTO.descriptionValidators,
@@ -297,7 +294,6 @@ class InvoiceCreator(
         invoiceItem: InvoiceItemDTO,
     ) {
         gridGenerator.selectedField = InvoiceItemDTO.InvoiceItemField.DISCOUNT
-        gridGenerator.refresh()
         mainScene.replaceRow(idx, gridGenerator.table.widget)
         validationLoop(
             message = "What is the discount? (in percent)",
@@ -306,9 +302,9 @@ class InvoiceCreator(
             scene = mainScene,
             onSuccess = { newValue ->
                 invoiceItem.discount = newValue.toInt()
-                gridGenerator.refresh()
                 mainScene.replaceRow(
-                    idx, gridGenerator.table.widget
+                    idx,
+                    gridGenerator.table.widget,
                 )
             },
             *InvoiceItemDTO.discountValidators,
@@ -406,8 +402,8 @@ class InvoiceCreator(
                             Panel(
                                 areYouSureYesNo,
                                 padding = Padding(1, 2, 1, 2),
-                                borderStyle = th.error
-                            )
+                                borderStyle = th.error,
+                            ),
                         )
                         val ans = reader.getKeyIn("y", "n", "Escape")
                         if (ans == "y") {
@@ -417,13 +413,15 @@ class InvoiceCreator(
                                     writer,
                                     reader,
                                     logoText = "INHALTSLOS",
-                                    message = "You have deleted your last invoice item."
+                                    message = "You have deleted your last invoice item.",
                                 )
                                 exit()
                             }
-                            if (invoice.currentInvoiceIdx > invoice.invoiceItems.lastIndex)
+                            if (invoice.currentInvoiceIdx > invoice.invoiceItems.lastIndex) {
                                 invoice.currentInvoiceIdx = invoice.invoiceItems.lastIndex
-                            else invoice.currentInvoiceIdx = max(invoice.currentInvoiceIdx - 1, 0)
+                            } else {
+                                invoice.currentInvoiceIdx = max(invoice.currentInvoiceIdx - 1, 0)
+                            }
                         }
                         mainScene.replaceRow(gridRowIdx, gridGen.table.widget)
                     },
@@ -448,7 +446,7 @@ class InvoiceCreator(
                         invoice.currentInvoiceIdx = max(invoice.currentInvoiceIdx - 1, 0)
                         mainScene.replaceRow(gridRowIdx, gridGen.table.widget)
                     },
-                    "q" to { throw ExitSignal() }
+                    "q" to { throw ExitSignal() },
                 )
 
             val explanations =
@@ -464,7 +462,6 @@ class InvoiceCreator(
             gridGen.apply {
                 borderTheme = th.secondary
                 selectedField = InvoiceItemDTO.InvoiceItemField.NONE
-                refresh()
             }
             mainScene.replaceRow(gridRowIdx, gridGen.table.widget)
             mainScene.addRow()
@@ -550,25 +547,17 @@ class InvoiceCreator(
         }
     }
 
-
     class InvoiceGridGenerator(
         val invoice: InvoiceInputDTO,
         content: MutableList<InvoiceItemDTO>,
         maxHeight: Int,
         val currency: String,
-    ) :
-        GridGenerator<InvoiceItemDTO>(content = content, maxHeight = maxHeight) {
-
+    ) : GridGenerator<InvoiceItemDTO>(content = content, maxHeight = maxHeight) {
         var selectedField: InvoiceItemDTO.InvoiceItemField = InvoiceItemDTO.InvoiceItemField.DESCRIPTION
-        fun selectedInvoiceItem(): InvoiceItemDTO {
-            return content[invoice.currentInvoiceIdx]
-        }
+
+        fun selectedInvoiceItem(): InvoiceItemDTO = content[invoice.currentInvoiceIdx]
 
         var borderTheme: TextStyle = th.dim
-
-        init {
-            refresh()
-        }
 
         fun discountExists(): Boolean {
             for (item in content) {
@@ -577,26 +566,18 @@ class InvoiceCreator(
             return false
         }
 
-
         fun addItem(item: InvoiceItemDTO) {
             content.add(item)
-            refresh()
         }
 
-        override fun refresh() {
-            tableIndex = 0
-            tables = createTables(
-                createChunks(
-                    content, rowHeight = ROW_HEIGHT
-                )
-            )
-        }
+        fun String.withSelectionDot(selected: Boolean): String = (this + if (selected) " " + th.primary("•") else "").trim()
 
-        fun String.withSelectionDot(selected: Boolean): String {
-            return (this + if (selected) " " + th.primary("•") else "").trim()
-        }
-
-        fun String.withArrow(now: Boolean, selectedIdx: Int, currentIdx: Int, size: Int): String {
+        fun String.withArrow(
+            now: Boolean,
+            selectedIdx: Int,
+            currentIdx: Int,
+            size: Int,
+        ): String {
             // leaving this here as a no-op if it turns out users need some hints to understand how to navigate
             // it feels too noisy with this on
             // if (!now) return this
@@ -616,121 +597,122 @@ class InvoiceCreator(
                 val pageTitle = if (chunks.size > 1) Text("Page [${tables.size + 1}/${chunks.size}]") else Text("")
                 var length = 0
                 var cellCount = 0
-                val t = table {
-                    borderStyle = borderTheme
-                    borderType = BorderType.ROUNDED
-                    cellBorders = Borders.ALL
-                    // Row Selector
-                    column(cellCount++) {
-                        width = ColumnWidth(1)
-                        align = TextAlign.LEFT
-                        cellBorders = Borders.NONE
-                    }
-                    // Description
-                    column(cellCount++) {
-                        width = ColumnWidth(1)
-                        align = TextAlign.LEFT
-                    }
-                    // Price
-                    column(cellCount++) {
-                        width = ColumnWidth(1)
-                        align = TextAlign.LEFT
-                    }
-                    // Quantity
-                    column(cellCount++) {
-                        width = ColumnWidth(1)
-                        align = TextAlign.LEFT
-                    }
-                    // Discount
-                    if (discount) {
+                val t =
+                    table {
+                        borderStyle = borderTheme
+                        borderType = BorderType.ROUNDED
+                        cellBorders = Borders.ALL
+                        // Row Selector
+                        column(cellCount++) {
+                            width = ColumnWidth(1)
+                            align = TextAlign.LEFT
+                            cellBorders = Borders.NONE
+                        }
+                        // Description
                         column(cellCount++) {
                             width = ColumnWidth(1)
                             align = TextAlign.LEFT
                         }
-                    }
-                    // Total
-                    column(cellCount++) {
-                        width = ColumnWidth(1)
-                        align = TextAlign.LEFT
-                    }
-                    // Extra invisible column to compensate for the selector column offset
-                    column(cellCount++) {
-                        width = ColumnWidth(1)
-                        align = TextAlign.LEFT
-                        cellBorders = Borders.NONE
-                    }
-                    header {
-                        row {
-                            length++
-                            cell("")
-                            cell(th.dim("Description"))
-                            cell(th.dim("Price ($currency)"))
-                            cell(th.dim("Qty"))
-                            if (discount) {
-                                cell(th.dim("Discount"))
-                            }
-                            cell(th.dim("Total"))
-                            cell("")
+                        // Price
+                        column(cellCount++) {
+                            width = ColumnWidth(1)
+                            align = TextAlign.LEFT
                         }
-                    }
-
-                    body {
-                        items.forEachIndexed { idx, item ->
-                            val last = item == items.last()
+                        // Quantity
+                        column(cellCount++) {
+                            width = ColumnWidth(1)
+                            align = TextAlign.LEFT
+                        }
+                        // Discount
+                        if (discount) {
+                            column(cellCount++) {
+                                width = ColumnWidth(1)
+                                align = TextAlign.LEFT
+                            }
+                        }
+                        // Total
+                        column(cellCount++) {
+                            width = ColumnWidth(1)
+                            align = TextAlign.LEFT
+                        }
+                        // Extra invisible column to compensate for the selector column offset
+                        column(cellCount++) {
+                            width = ColumnWidth(1)
+                            align = TextAlign.LEFT
+                            cellBorders = Borders.NONE
+                        }
+                        header {
                             row {
                                 length++
-                                val borders = if (last) Borders.RIGHT else Borders.BOTTOM_RIGHT
-                                val descriptionCellContent = item.description
-                                val unitPriceCellContent = if (item.unitPrice > 0) item.unitPrice.toString() else ""
-                                val quantityCellContent = if (item.quantity > 0) item.quantity.toString() else ""
-                                val discountCellContent = if (item.discount > 0) "${item.discount}%" else ""
-                                val totalCellContent = if (item.total > 0) item.total.toString() else ""
-                                cell(
-                                    "".withSelectionDot(
-                                        selectedField == InvoiceItemDTO.InvoiceItemField.NONE
-                                                && invoice.currentInvoiceIdx == idx
-                                    ).withArrow(
-                                        selectedField == InvoiceItemDTO.InvoiceItemField.NONE,
-                                        invoice.currentInvoiceIdx,
-                                        idx, invoice.invoiceItems.size
-                                    )
-                                )
-                                cell(
-                                    descriptionCellContent.withSelectionDot(
-                                        selectedField == InvoiceItemDTO.InvoiceItemField.DESCRIPTION
-                                                && invoice.currentInvoiceIdx == idx
-                                    )
-                                )
-                                cell(
-                                    unitPriceCellContent.withSelectionDot(
-                                        selectedField == InvoiceItemDTO.InvoiceItemField.UNIT_PRICE
-                                                && invoice.currentInvoiceIdx == idx
-                                    )
-                                )
-                                cell(
-                                    quantityCellContent.withSelectionDot(
-                                        selectedField == InvoiceItemDTO.InvoiceItemField.QUANTITY
-                                                && invoice.currentInvoiceIdx == idx
-                                    )
-                                )
-                                if (discount) {
-                                    cell(
-                                        discountCellContent.withSelectionDot(
-                                            selectedField == InvoiceItemDTO.InvoiceItemField.DISCOUNT
-                                                    && invoice.currentInvoiceIdx == idx
-                                        )
-                                    )
-                                }
-                                cell(totalCellContent)
                                 cell("")
+                                cell(th.dim("Description"))
+                                cell(th.dim("Price ($currency)"))
+                                cell(th.dim("Qty"))
+                                if (discount) {
+                                    cell(th.dim("Discount"))
+                                }
+                                cell(th.dim("Total"))
+                                cell("")
+                            }
+                        }
 
+                        body {
+                            items.forEachIndexed { idx, item ->
+                                val last = item == items.last()
+                                row {
+                                    length++
+                                    val borders = if (last) Borders.RIGHT else Borders.BOTTOM_RIGHT
+                                    val descriptionCellContent = item.description
+                                    val unitPriceCellContent = if (item.unitPrice > 0) item.unitPrice.toString() else ""
+                                    val quantityCellContent = if (item.quantity > 0) item.quantity.toString() else ""
+                                    val discountCellContent = if (item.discount > 0) "${item.discount}%" else ""
+                                    val totalCellContent = if (item.total > 0) item.total.toString() else ""
+                                    cell(
+                                        ""
+                                            .withSelectionDot(
+                                                selectedField == InvoiceItemDTO.InvoiceItemField.NONE &&
+                                                    invoice.currentInvoiceIdx == idx,
+                                            ).withArrow(
+                                                selectedField == InvoiceItemDTO.InvoiceItemField.NONE,
+                                                invoice.currentInvoiceIdx,
+                                                idx,
+                                                invoice.invoiceItems.size,
+                                            ),
+                                    )
+                                    cell(
+                                        descriptionCellContent.withSelectionDot(
+                                            selectedField == InvoiceItemDTO.InvoiceItemField.DESCRIPTION &&
+                                                invoice.currentInvoiceIdx == idx,
+                                        ),
+                                    )
+                                    cell(
+                                        unitPriceCellContent.withSelectionDot(
+                                            selectedField == InvoiceItemDTO.InvoiceItemField.UNIT_PRICE &&
+                                                invoice.currentInvoiceIdx == idx,
+                                        ),
+                                    )
+                                    cell(
+                                        quantityCellContent.withSelectionDot(
+                                            selectedField == InvoiceItemDTO.InvoiceItemField.QUANTITY &&
+                                                invoice.currentInvoiceIdx == idx,
+                                        ),
+                                    )
+                                    if (discount) {
+                                        cell(
+                                            discountCellContent.withSelectionDot(
+                                                selectedField == InvoiceItemDTO.InvoiceItemField.DISCOUNT &&
+                                                    invoice.currentInvoiceIdx == idx,
+                                            ),
+                                        )
+                                    }
+                                    cell(totalCellContent)
+                                    cell("")
+                                }
                             }
                         }
                     }
-                }
                 length *= ROW_HEIGHT
                 tables.add(Table(widget = t, length))
-
             }
             return tables
         }

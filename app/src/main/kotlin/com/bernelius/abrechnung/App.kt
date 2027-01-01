@@ -166,12 +166,14 @@ suspend fun main() {
                 val char = ui.getKeyIn("o", "q")
                 when (char) {
                     "o" -> {}
-                    "q" -> exitProgram()
+
+                    "q" -> {
+                        exitProgram()
+                    }
                 }
             }
 
             navigationLoop {
-
                 while (!credentialsConfig.isValid()) {
                     try {
                         HelpScene(writer = ui, reader = ui).helpDisplay(intro = true)

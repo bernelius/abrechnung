@@ -100,10 +100,10 @@ data class UserConfigDTO(
 
     fun isValid(): Boolean =
         name.isNotBlank() &&
-                address.isNotBlank() &&
-                postal.isNotBlank() &&
-                email.contains("@") &&
-                accountNumber.isNotBlank()
+            address.isNotBlank() &&
+            postal.isNotBlank() &&
+            email.contains("@") &&
+            accountNumber.isNotBlank()
 
     fun emailSemanticallyValid(): Boolean =
         (!smtpHost.isNullOrBlank() && !_smtpPort.isNullOrBlank() && !_smtpUser.isNullOrBlank() && _emailPassword != null)
@@ -211,16 +211,16 @@ data class InvoiceItemDTO(
         QUANTITY,
         UNIT_PRICE,
         DISCOUNT,
-        NONE
+        NONE,
     }
 
     val total: Double
         get() =
             quantity *
-                    (unitPrice - unitPrice * (discount.toDouble() / 100))
-                        .toBigDecimal()
-                        .setScale(2, RoundingMode.HALF_UP)
-                        .toDouble()
+                (unitPrice - unitPrice * (discount.toDouble() / 100))
+                    .toBigDecimal()
+                    .setScale(2, RoundingMode.HALF_UP)
+                    .toDouble()
 
     companion object {
         val descriptionValidators =
@@ -246,4 +246,4 @@ data class InvoiceItemDTO(
                 isBetweenZeroAndHundred,
             )
     }
-} 
+}

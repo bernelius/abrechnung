@@ -1,15 +1,6 @@
 package com.bernelius.abrechnung.terminal
 
-import com.bernelius.abrechnung.utils.Outcome
-import com.github.ajalt.mordant.rendering.BorderType
-import com.github.ajalt.mordant.rendering.TextAlign
 import com.github.ajalt.mordant.rendering.Widget
-import com.github.ajalt.mordant.table.Borders
-import com.github.ajalt.mordant.table.ColumnWidth
-import com.github.ajalt.mordant.table.table
-import com.github.ajalt.mordant.widgets.Panel
-import com.github.ajalt.mordant.widgets.Text
-import com.sun.org.slf4j.internal.LoggerFactory
 import kotlin.math.max
 import kotlin.math.min
 
@@ -18,10 +9,17 @@ abstract class GridGenerator<T>(
     val maxHeight: Int,
 ) {
     var tableIndex = 0
-    lateinit var tables: List<Table>
+
+    private val scrollbarGenerator = ScrollbarGenerator(this)
+
+    val tables: List<Table>
+        get() = buildTables()
 
     val table: Table
         get() = tables[tableIndex]
+
+    val scrollbar: Widget
+        get() = scrollbarGenerator.scrollbar
 
     val hasNext: Boolean
         get() = tableIndex < tables.size - 1
@@ -37,23 +35,23 @@ abstract class GridGenerator<T>(
         tableIndex = min(tableIndex + 1, tables.size - 1)
     }
 
-    open fun refresh() {
-        tableIndex = 0
-        tables = createTables(
+    protected open fun buildTables(): List<Table> =
+        createTables(
             createChunks(
-                content, rowHeight = ROW_HEIGHT
-            )
+                content,
+                rowHeight = ROW_HEIGHT,
+            ),
         )
-    }
 
     fun createChunks(
         source: List<T>,
-        rowHeight: Int
-    ): List<List<T>> {
-        return source.chunked(maxHeight / rowHeight)
-    }
+        rowHeight: Int,
+    ): List<List<T>> = source.chunked(maxHeight / rowHeight)
 
-    data class Table(val widget: Widget, val height: Int)
+    data class Table(
+        val widget: Widget,
+        val height: Int,
+    )
 
     abstract fun createTables(chunks: List<List<T>>): List<Table>
 
