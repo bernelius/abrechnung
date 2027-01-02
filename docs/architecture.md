@@ -39,7 +39,7 @@
 │   │   ├── InvoiceCreator.kt                      # Invoice creation flow
 │   │   ├── InvoiceManager.kt                      # Invoice management
 │   │   ├── MordantUI.kt                           # Terminal UI wrapper
-│   │   ├── NaiveMapper.kt                         # Simple data mapping
+│   │   ├── KeybindMapper.kt                       # Reserved-key-aware hotkey assignment
 │   │   ├── RecipientGridGenerator.kt              # Shared recipient selection and live filtering
 │   │   ├── RecipientWorld.kt                      # Customer management
 │   │   ├── ReportManager.kt                       # Paid invoice reporting
@@ -133,6 +133,7 @@ The application follows a layered architecture pattern:
 - `ReportGridGenerator`: Overrides table construction to filter the selected time period and calculate totals; period and zoom changes reset the page index
 - `RecipientGridGenerator`: Shared by invoice creation and recipient updates through `chooseRecipient()`. It renders one recipient name per row inside a single rounded Panel border and highlights the full selected name with the primary theme style. Multi-chunk grids add a right-aligned `Page [x/y]` Panel title and a balanced scrollbar that keeps the Panel centered. Arrow keys and `j`/`k` move the selection across chunk boundaries; Enter chooses in normal mode. `/` starts live, case-insensitive company-name filtering and recalculates chunks on every edit. In search mode, Enter keeps the filter and returns to normal mode, while Escape clears it; in normal mode, Escape and `q` raise `ExitSignal`
 - `InvoiceManager.InvoiceGridGenerator`: Renders pending invoices below a centered, unstyled `Pending Invoices` title, with Id, Recipient, Due, and Amount columns inside a rounded Panel. A separate borderless selector table places a primary-colored dot outside the Panel's left border, aligned with the selected invoice. The scene always reserves the right-hand scrollbar column; multi-chunk grids add a right-aligned page title and RecipientGrid-style balanced scrollbar. Navigation uses a global selected index so arrows and `j`/`k` cross chunk boundaries; Enter opens the existing status-modification flow, while Escape and `q` exit to the main menu. Removing an invoice selects the next row at the same index, or the new last row when appropriate
+- `ThemeGridGenerator`: Preserves the existing Themes panel appearance while adding selectable-grid pagination. Arrow keys and `j`/`k` move the selection and immediately apply the theme; direct theme hotkeys do the same. The selected row retains its success-colored bullet and hides its hotkey. `getKeybinds` assigns hotkeys to the full theme list while excluding the supplied `actions.keys`, preventing collisions with navigation and Quit. Single-chunk panels render without a scrollbar or extra navigation prompt; multi-chunk panels use a balanced scrollbar
 
 **Scene Managers:**
 

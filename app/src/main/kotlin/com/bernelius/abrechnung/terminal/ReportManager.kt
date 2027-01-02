@@ -139,18 +139,18 @@ class ReportGridGenerator(
         val tables = mutableListOf<Table>()
         val options =
             mutableListOf(
-                "${th.primary("e)")} Export csv",
+                th.primary("e ") + "Export csv",
             )
         when (zoomLevel) {
-            ZoomLevel.MONTH -> options.add("${th.primary("y)")} Yearly")
-            ZoomLevel.YEAR -> options.add("${th.primary("m)")} Monthly")
+            ZoomLevel.MONTH -> options.add(th.primary("y ") + "Yearly")
+            ZoomLevel.YEAR -> options.add(th.primary("m ") + "Monthly")
         }
-        options.add("${th.error("q)")} Cancel")
+        options.add(th.error("q ") + "Cancel")
 
         val periodOptions =
             arrayOf(
-                th.primary("←) "),
-                th.primary(" →)"),
+                th.primary("← "),
+                th.primary(" →"),
             )
         if (timeSlice.periodStart <= timeSlice.start) {
             periodOptions[0] = ""
