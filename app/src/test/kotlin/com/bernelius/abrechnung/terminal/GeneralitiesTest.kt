@@ -14,6 +14,8 @@ class MockReader(
 ) : InputReader {
     constructor(vararg inputs: String) : this(inputs.toList())
 
+    override fun getKey(): String = if (rawI < rawChars.size) rawChars[rawI++] else error("No input supplied")
+
     override fun readAndCenter(
         prefill: String,
         pos: Int?,

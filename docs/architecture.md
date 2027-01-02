@@ -40,6 +40,7 @@
 │   │   ├── InvoiceManager.kt                      # Invoice management
 │   │   ├── MordantUI.kt                           # Terminal UI wrapper
 │   │   ├── NaiveMapper.kt                         # Simple data mapping
+│   │   ├── RecipientGridGenerator.kt              # Shared recipient selection and live filtering
 │   │   ├── RecipientWorld.kt                      # Customer management
 │   │   ├── ReportManager.kt                       # Paid invoice reporting
 │   │   ├── ScrollbarGenerator.kt                  # Current-state scrollbar rendering
@@ -118,7 +119,7 @@ The application follows a layered architecture pattern:
 
 **MordantUI (`MordantUI.kt`)**: Central terminal wrapper that provides:
 
-- Input/output handling
+- Input/output handling, including unrestricted raw-key reads for interactive grids
 - Terminal size detection
 - Loading states with async operations
 - Control flow signal system (ControlFlowSignal hierarchy for non-local returns)
@@ -129,6 +130,7 @@ The application follows a layered architecture pattern:
 - `GridGenerator`: Builds paginated tables on access through an overridable `buildTables()` method, so widgets reflect current content without an explicit refresh step
 - `ScrollbarGenerator`: Derives its widget from a single snapshot of the current tables and page index; grids expose this as `gridGenerator.scrollbar`
 - `ReportGridGenerator`: Overrides table construction to filter the selected time period and calculate totals; period and zoom changes reset the page index
+- `RecipientGridGenerator`: Shared by invoice creation and recipient updates through `chooseRecipient()`. It renders one recipient name per row inside an outer-only table border and highlights the full selected name with the primary theme style. Balancing for the optional multi-chunk scrollbar keeps the bordered table centered. Arrow keys and `j`/`k` move the selection across chunk boundaries; Enter chooses in normal mode. `/` starts live, case-insensitive company-name filtering and recalculates chunks on every edit. In search mode, Enter keeps the filter and returns to normal mode, while Escape clears it; in normal mode, Escape and `q` raise `ExitSignal`
 
 **Scene Managers:**
 

@@ -71,6 +71,8 @@ interface Writer {
 }
 
 interface InputReader {
+    fun getKey(): String
+
     fun readAndCenter(
         prefill: String = "",
         pos: Int?,
@@ -288,6 +290,18 @@ class MordantUI(
                 }
         }
     }
+
+    override fun getKey(): String =
+        runBlocking {
+            t
+                .receiveKeyEventsFlow()
+                .mapNotNull { event ->
+                    if (event.isCtrlC) {
+                        throw ExitSignal()
+                    }
+                    event.key
+                }.first()
+        }
 
     override fun getKeyIn(allowed: Set<String>) =
         runBlocking {

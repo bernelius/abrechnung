@@ -126,7 +126,6 @@ data class RecipientDTO(
     var postal: String = "",
     var email: String = "",
     private var _orgNumber: String? = null,
-    var keybind: String? = null,
 ) {
     init {
         _orgNumber = _orgNumber?.ifBlank { null }
@@ -144,7 +143,6 @@ data class RecipientDTO(
         val postalValidators = arrayOf(isNotBlank)
         val emailValidators = arrayOf(isNotBlank, isEmail)
         val orgNumberValidators = emptyArray<Validator>()
-        val keybindValidators = emptyArray<Validator>()
     }
 }
 

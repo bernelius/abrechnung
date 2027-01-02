@@ -758,46 +758,6 @@ class InvoiceCreatorTest {
         assertNotNull(grid)
     }
 
-    // ==================== Integration Tests with Database ====================
-
-    @Test
-    fun `createKeybinds assigns unique keybinds`() {
-        val recipients =
-            listOf(
-                RecipientDTO(id = 1, companyName = "A", address = "Addr", postal = "1", email = "a@a.com"),
-                RecipientDTO(id = 2, companyName = "B", address = "Addr", postal = "1", email = "b@b.com"),
-                RecipientDTO(id = 3, companyName = "C", address = "Addr", postal = "1", email = "c@c.com"),
-            )
-
-        val keybinds = createKeybinds(recipients)
-
-        // Each recipient should have a unique keybind
-        assertEquals(3, keybinds.size)
-        assertEquals(3, keybinds.toSet().size) // All unique
-    }
-
-    @Test
-    fun `createKeybinds with empty list returns empty array`() {
-        val recipients = emptyList<RecipientDTO>()
-
-        val keybinds = createKeybinds(recipients)
-
-        assertEquals(0, keybinds.size)
-    }
-
-    @Test
-    fun `createKeybinds with many recipients assigns keybinds`() {
-        val recipients =
-            (1..50).map {
-                RecipientDTO(id = it, companyName = "Company $it", address = "Addr", postal = "1", email = "test@test.com")
-            }
-
-        val keybinds = createKeybinds(recipients)
-
-        // Should have 50 unique keybinds
-        assertEquals(50, keybinds.size)
-    }
-
     // ==================== State Management Tests ====================
 
     @Test

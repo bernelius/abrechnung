@@ -222,20 +222,7 @@ class RecipientManager(
         if (allRecipients.isEmpty()) {
             return exitToMainMenu(writer, reader, "No recipients registered yet.")
         }
-        val allRecipientKeybinds = createKeybinds(allRecipients)
-
-        scene.addRow(recipientChoiceGrid(allRecipients))
-        scene.addRow()
-        scene.addRow("Choose your target.")
-        scene.display()
-        scene.removeLast(3)
-        val choice = reader.getKeyIn(*allRecipientKeybinds, "q")
-        if (choice == "q") {
-            return
-        }
-        recipient =
-            allRecipients.find { it.keybind == choice }
-                ?: return exitToMainMenu(writer, reader, "ERROR: Could not find recipient")
+        recipient = chooseRecipient(allRecipients, writer, reader, scene)
         val otherRecipientNames = allRecipientNames - recipient.companyName.lowercase()
 
         var idx = scene.addRow(singleRecipientGrid(recipient))

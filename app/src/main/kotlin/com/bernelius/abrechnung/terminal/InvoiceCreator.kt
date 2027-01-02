@@ -39,13 +39,6 @@ import kotlin.math.max
 import kotlin.math.min
 import com.bernelius.abrechnung.theme.Theme as th
 
-fun createKeybinds(allRecipients: List<RecipientDTO>): Array<String> {
-    allRecipients.forEachIndexed { index, recipient ->
-        recipient.keybind = mapIntToHotkey(index)
-    }
-    return allRecipients.map { it.keybind!! }.toTypedArray()
-}
-
 class InvoiceCreator(
     private val writer: Writer,
     private val reader: InputReader,
@@ -317,18 +310,9 @@ class InvoiceCreator(
         if (allRecipients.isEmpty()) {
             return exitToMainMenu(writer, reader, "No recipients registered yet.")
         }
-        val allRecipientKeybinds = createKeybinds(allRecipients)
-
         val logo = renderLogo("Abrechnung!", th.tertiary, th.primaryFont)
-        val logoHeight = logo.count { it == '\n' }
         mainScene.addRow(logo)
-        mainScene.addRow(recipientChoiceGrid(allRecipients))
-        mainScene.addRow()
-        mainScene.addRow("Choose your target.")
-        mainScene.display()
-        mainScene.removeLast(3)
-        var choice = reader.getKeyIn(*allRecipientKeybinds)
-        val recipient = allRecipients.find { it.keybind == choice } ?: error("FATAL: Could not find recipient")
+        val recipient = chooseRecipient(allRecipients, writer, reader, mainScene)
 
         val vatDateConfig = VatDateConfigDTO(config.vatRate, 0, config.dueDateOffset.toLong())
         val invoice =
@@ -358,7 +342,7 @@ class InvoiceCreator(
 
         mainScene.display()
 
-        choice = reader.getKeyIn("y", "n")
+        val choice = reader.getKeyIn("y", "n")
         mainScene.removeLast(2)
         when (choice) {
             "y" -> {}

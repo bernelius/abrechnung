@@ -1,6 +1,5 @@
 package com.bernelius.abrechnung.terminal
 
-import com.bernelius.abrechnung.models.RecipientDTO
 import com.bernelius.abrechnung.models.Validator
 import com.bernelius.abrechnung.terminalConfig
 import com.bernelius.abrechnung.utils.Outcome
@@ -160,12 +159,4 @@ fun validationLoop(
     onSuccess(value)
     scene.display()
     return value
-}
-
-fun recipientChoiceGrid(recipients: List<RecipientDTO>): Widget {
-    val lines =
-        recipients.map { (val companyName, val keybind) ->
-            Text("${th.primary(keybind.toString())}) $companyName")
-        }
-    return createGrid(*lines.chunked(2).toTypedArray(), sizes = listOf(30, 30))
 }
