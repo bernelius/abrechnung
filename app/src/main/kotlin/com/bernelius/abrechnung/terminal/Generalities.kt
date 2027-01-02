@@ -88,7 +88,7 @@ fun GridBuilder.stdMenuRow(
     return row {
         // fallback: if styledText is unchanged from text the key does not exist in the text.
         if (terminalConfig.outerHotkeys || styledText == text) {
-            cell(style("$key)")) { align = TextAlign.RIGHT }
+            cell(style(key)) { align = TextAlign.RIGHT }
         }
         cell(styledText)
     }

@@ -174,8 +174,8 @@ suspend fun main() {
             if (!IS_WINDOWS && ui.size.width < logoWidth) {
                 MordantScene(ui).apply {
                     addRow("This terminal window is too small. There will be be problems with the output.")
-                    addRow(th.success("o) ") + "Okay. How bad could it be?")
-                    addRow(th.error("q) ") + "Quit.")
+                    addRow(th.success("o ") + "Okay. How bad could it be?")
+                    addRow(th.error("q ") + "Quit.")
                     display()
                 }
                 val char = ui.getKeyIn("o", "q")

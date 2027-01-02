@@ -135,16 +135,16 @@ class UserConfigManager(
         }
 
     fun userConfigGrid(user: UserConfigDTO): Widget {
-        val nameBind = th.primary("n) ")
-        val addressBind = th.primary("a) ")
-        val postalBind = th.primary("d) ")
-        val emailBind = th.primary("e) ")
-        val accountNumberBind = th.primary("b) ")
-        val orgNumberBind = th.primary("o) ")
-        val smtpHostBind = th.primary("s) ")
-        val smtpPortBind = th.primary("m) ")
-        val smtpUserBind = th.primary("t) ")
-        val emailPasswordBind = th.primary("p) ")
+        val nameBind = th.primary("n ")
+        val addressBind = th.primary("a ")
+        val postalBind = th.primary("d ")
+        val emailBind = th.primary("e ")
+        val accountNumberBind = th.primary("b ")
+        val orgNumberBind = th.primary("o ")
+        val smtpHostBind = th.primary("s ")
+        val smtpPortBind = th.primary("m ")
+        val smtpUserBind = th.primary("t ")
+        val emailPasswordBind = th.primary("p ")
         val theGrid =
             grid {
                 column(0) {
@@ -169,18 +169,18 @@ class UserConfigManager(
                 row("${emailPasswordBind}e-mail passwd:", passwordString)
             }
         val bottomTitle =
-            th.success("w) ") +
+            th.success("w ") +
                 "Write (save) changes" +
                 if (noCancel) {
                     ""
                 } else {
                     th.secondary(" / ") +
-                        th.error("c) ") +
+                        th.error("c ") +
                         "Cancel"
                 } +
                 if (userConfig.emailSemanticallyValid()) {
                     th.secondary(" / ") +
-                        th.dim("v) ") +
+                        th.dim("v ") +
                         "Check email"
                 } else {
                     ""

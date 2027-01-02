@@ -23,12 +23,12 @@ class HelpScene(
         )
         helpBuilder.appendLine("It also includes the necessary music to keep you motivated while working on your abrechnungs.")
         helpBuilder.appendLine()
-        helpBuilder.appendLine("Whenever you see something that looks like this: ${th.primary("o)")}, you have spotted a keybinding.")
+        helpBuilder.appendLine("Whenever you see something that looks like this: ${th.primary("o")}, you have spotted a keybinding.")
         helpBuilder.appendLine("Press this button on your keyboard to trigger the associated behavior.")
         helpBuilder.appendLine(
-            "Whenever possible, these keybinds are logical shortcuts. ${th.primary("q)")} for quit, ${
+            "Whenever possible, these keybinds are logical shortcuts. ${th.primary("q")} for quit, ${
                 th.primary(
-                    "h)",
+                    "h",
                 )
             } for help, etc.",
         )
@@ -43,7 +43,7 @@ class HelpScene(
             helpBuilder.appendLine()
             helpBuilder.appendLine()
             helpBuilder.appendLine()
-            helpBuilder.appendLine("${th.primary("f) ")}First, let's define the information needed to create an invoice.")
+            helpBuilder.appendLine("${th.primary("f ")}First, let's define the information needed to create an invoice.")
         } else {
             helpBuilder.appendLine(
                 "There is extensive theming support, so you can customize the colors of the terminal app to your liking.",
