@@ -69,7 +69,7 @@ class RecipientGridGeneratorTest {
         grid.handleKey("j")
         val rendered = Terminal(ansiLevel = AnsiLevel.TRUECOLOR, width = 80).render(grid.widget)
 
-        assertTrue(rendered.contains(th.primary("Gamma")))
+        assertTrue(rendered.contains(th.primary("Gamma").substringBefore("Gamma") + "Gamma"))
         assertFalse(rendered.contains(th.primary("Delta")))
         assertTrue(rendered.contains("Delta"))
     }
@@ -207,5 +207,27 @@ class RecipientGridGeneratorTest {
         assertFailsWith<ExitSignal> {
             chooseRecipient(recipients("Alice"), MockWriter(), reader, MockScene())
         }
+    }
+
+    @Test
+    fun `page title only appears for multiple chunks and follows the selection`() {
+        val singleChunk = terminal.render(grid("Alpha", "Beta", maxHeight = 2).widget)
+        assertFalse(singleChunk.contains("Page ["))
+
+        val pagedGrid = grid("Alpha", "Beta", maxHeight = 1)
+        val firstPage = terminal.render(pagedGrid.widget)
+        assertTrue(firstPage.contains("Page [1/2]"))
+        assertTrue(firstPage.lines().first { it.contains("╭") }.contains("╮"))
+
+        pagedGrid.handleKey("j")
+        assertTrue(terminal.render(pagedGrid.widget).contains("Page [2/2]"))
+    }
+
+    @Test
+    fun `normal prompt uses shared navigation wording and retains filtering`() {
+        assertEquals(
+            "↑/↓ or j/k to navigate; Enter to choose; / to filter; q/Esc to exit to previous menu.",
+            terminal.render(grid("Alpha").prompt).trim(),
+        )
     }
 }

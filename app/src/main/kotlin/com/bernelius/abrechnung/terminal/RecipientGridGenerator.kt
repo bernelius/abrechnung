@@ -9,10 +9,11 @@ import com.github.ajalt.mordant.table.Borders
 import com.github.ajalt.mordant.table.ColumnWidth
 import com.github.ajalt.mordant.table.horizontalLayout
 import com.github.ajalt.mordant.table.table
+import com.github.ajalt.mordant.widgets.Panel
 import com.github.ajalt.mordant.widgets.Text
 import com.bernelius.abrechnung.theme.Theme as th
 
-private const val RECIPIENT_CHOOSER_RESERVED_HEIGHT = 10
+private const val RECIPIENT_CHOOSER_RESERVED_HEIGHT = 5
 
 class RecipientGridGenerator(
     recipients: List<RecipientDTO>,
@@ -36,7 +37,7 @@ class RecipientGridGenerator(
             if (currentTables.size == 1) return currentTable
 
             return horizontalLayout {
-                // Balance the scrollbar so the bordered recipient table remains centered.
+                // Balance the scrollbar so the bordered recipient Panel remains centered.
                 cell(Text(" "))
                 cell(currentTable)
                 cell(scrollbar)
@@ -65,16 +66,7 @@ class RecipientGridGenerator(
                     }
 
                     else -> {
-                        th.primary("↑/↓ ") +
-                            "or " +
-                            th.primary("j/k ") +
-                            "to navigate; " +
-                            th.success("Enter ") +
-                            "to choose; " +
-                            th.secondary("/ ") +
-                            "to filter; " +
-                            th.error("Esc ") +
-                            "to exit to previous menu."
+                        gridNavigationHelp(includeFilter = true)
                     }
                 }
             return Text(listOf(filterLine, navigationLine).joinToString("\n"))
@@ -108,11 +100,10 @@ class RecipientGridGenerator(
         var chunkOffset = 0
 
         for (chunk in chunks) {
+            val pageTitle = if (chunks.size > 1) "Page [${tables.size + 1}/${chunks.size}]" else null
             val recipientTable =
                 table {
-                    borderStyle = th.secondary
-                    borderType = BorderType.ROUNDED
-                    tableBorders = Borders.ALL
+                    tableBorders = Borders.NONE
                     cellBorders = Borders.NONE
                     column(0) {
                         width = ColumnWidth(1)
@@ -127,7 +118,15 @@ class RecipientGridGenerator(
                         }
                     }
                 }
-            tables.add(Table(widget = recipientTable, height = chunk.size.coerceAtLeast(1)))
+            val panel =
+                Panel(
+                    content = recipientTable,
+                    title = pageTitle?.let { Text(it) },
+                    titleAlign = TextAlign.RIGHT,
+                    borderType = BorderType.ROUNDED,
+                    borderStyle = th.secondary,
+                )
+            tables.add(Table(widget = panel, height = chunk.size.coerceAtLeast(1)))
             chunkOffset += chunk.size
         }
         return tables

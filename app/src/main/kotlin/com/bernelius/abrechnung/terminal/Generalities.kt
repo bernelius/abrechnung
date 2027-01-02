@@ -60,6 +60,22 @@ internal fun highlightKeyInText(
     return out.toString()
 }
 
+fun gridNavigationHelp(includeFilter: Boolean = false): String =
+    buildString {
+        append(th.primary("↑/↓ "))
+        append("or ")
+        append(th.primary("j/k "))
+        append("to navigate; ")
+        append(th.success("Enter "))
+        append("to choose; ")
+        if (includeFilter) {
+            append(th.secondary("/ "))
+            append("to filter; ")
+        }
+        append(th.error("q/Esc "))
+        append("to exit to previous menu.")
+    }
+
 fun GridBuilder.stdMenuRow(
     key: String,
     text: String,

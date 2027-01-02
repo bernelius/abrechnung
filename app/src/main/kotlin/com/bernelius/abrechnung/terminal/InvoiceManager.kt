@@ -1,5 +1,6 @@
 package com.bernelius.abrechnung.terminal
 
+import com.bernelius.abrechnung.ExitSignal
 import com.bernelius.abrechnung.cache.InvoiceCache
 import com.bernelius.abrechnung.dateprovider.DateProvider
 import com.bernelius.abrechnung.dateprovider.ofPattern
@@ -7,11 +8,13 @@ import com.bernelius.abrechnung.models.DatePattern
 import com.bernelius.abrechnung.models.InvoiceDTO
 import com.bernelius.abrechnung.repository.Repository
 import com.bernelius.abrechnung.utils.renderLogo
+import com.github.ajalt.mordant.rendering.BorderType
 import com.github.ajalt.mordant.rendering.TextAlign
 import com.github.ajalt.mordant.rendering.Widget
 import com.github.ajalt.mordant.table.Borders
 import com.github.ajalt.mordant.table.ColumnWidth
 import com.github.ajalt.mordant.table.grid
+import com.github.ajalt.mordant.table.horizontalLayout
 import com.github.ajalt.mordant.table.table
 import com.github.ajalt.mordant.widgets.Padding
 import com.github.ajalt.mordant.widgets.Panel
@@ -22,6 +25,8 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlin.math.abs
 import com.bernelius.abrechnung.theme.Theme as th
+
+private const val INVOICE_GRID_RESERVED_HEIGHT = 8
 
 class InvoiceManager(
     private val writer: Writer,
@@ -68,7 +73,6 @@ class InvoiceManager(
     ): List<InvoiceDisplayRow> =
         raw.sortedBy { it.dueDate }.map {
             InvoiceDisplayRow(
-                null,
                 it.id,
                 it.recipient.companyName,
                 it.dueDate.format(ofPattern(DatePattern("MMMM dd yyyy"))),
@@ -77,73 +81,6 @@ class InvoiceManager(
                 it.currency,
             )
         }
-
-    fun createKeybinds(rows: Collection<InvoiceDisplayRow>): Array<String> {
-        rows.forEachIndexed { index, row ->
-            row.keybind = mapIntToHotkey(index)
-        }
-        return rows.map { it.keybind!! }.toTypedArray()
-    }
-
-    private fun invoicesPanel(rows: List<InvoiceDisplayRow>): Widget =
-        Panel(
-            borderStyle = th.secondary,
-            title = Text(th.secondary("Pending invoices")),
-            titleAlign = TextAlign.CENTER,
-            bottomTitle = Text("${th.error("Ctrl-c)")} Cancel"),
-            bottomTitleAlign = TextAlign.RIGHT,
-            content =
-                table {
-                    borderStyle = th.secondary
-                    tableBorders = Borders.NONE
-                    cellBorders = Borders.ALL
-                    // keybind
-                    column(0) { width = ColumnWidth(priority = 1) }
-                    // invoice id
-                    column(1) {
-                        width = ColumnWidth(priority = 1)
-                        align = TextAlign.LEFT
-                    }
-                    // recipient name
-                    column(2) {
-                        width = ColumnWidth(priority = 2)
-                        align = TextAlign.RIGHT
-                    }
-                    // remaining days
-                    column(3) {
-                        width = ColumnWidth(priority = 1)
-                        align = TextAlign.RIGHT
-                    }
-                    // amount
-                    column(4) { width = ColumnWidth(priority = 1) }
-                    header {
-                        row {
-                            cell("") { cellBorders = Borders.BOTTOM }
-                            cell("Id") { cellBorders = Borders.BOTTOM }
-                            cell("Recipient") {
-                                align = TextAlign.LEFT
-                            }
-                            cell("Due") { align = TextAlign.LEFT }
-                            cell("Amount") { align = TextAlign.LEFT }
-                        }
-                    }
-                    body {
-                        align = TextAlign.LEFT
-                        cellBorders = Borders.TOP_BOTTOM
-                        for (item in rows) {
-                            row {
-                                cell(th.primary("${item.keybind})"))
-                                cell(item.invoiceId.toString())
-                                cell(item.recipientName)
-                                val tint = if (item.remainingDays < 0) th.error else th.norm
-                                val dayOrDays = if (abs(item.remainingDays) == 1) "day" else "days"
-                                cell(tint("${item.remainingDays} $dayOrDays"))
-                                cell("${"%.2f".format(item.amount)} ${item.currency}")
-                            }
-                        }
-                    }
-                },
-        )
 
     suspend fun listUnpaidInvoices() {
         var pendingInvoices =
@@ -156,25 +93,28 @@ class InvoiceManager(
                 logoText = "Inhaltslos",
             )
         }
+        val gridGenerator =
+            InvoiceGridGenerator(
+                rows = formatInvoiceData(pendingInvoices, dateProvider.today()),
+                maxHeight = writer.t.size.height - INVOICE_GRID_RESERVED_HEIGHT,
+            )
         val scene = MordantScene(writer)
-        // TODO: pagination
-        var page = 1
-        val idx = scene.addRow()
+        scene.addRow(Text("Pending Invoices"))
+        val gridRow = scene.addRow()
+        val promptRow = scene.addRow()
         navigationLoop {
-            val formattedInvoices: List<InvoiceDisplayRow> =
-                formatInvoiceData(pendingInvoices, dateProvider.today())
-            val keybinds = createKeybinds(formattedInvoices)
-            scene.replaceRow(idx, invoicesPanel(formattedInvoices))
+            scene.replaceRow(gridRow, gridGenerator.widget)
+            scene.replaceRow(promptRow, gridGenerator.prompt)
             scene.display()
-            var char = reader.getKeyIn(*keybinds)
-            val selection = formattedInvoices.find { it.keybind == char }
+            val selection = gridGenerator.handleKey(reader.getKey())
             if (selection != null) {
-                var invoice = pendingInvoices.find { selection.invoiceId == it.id }
+                val invoice = pendingInvoices.find { selection.invoiceId == it.id }
                 if (invoice != null) {
                     val invoiceCopy = invoice.copy()
                     val modification = invoiceStatusModificationView(invoiceCopy, selection.remainingDays < 0)
                     if (modification && invoiceCopy.status != invoice.status) {
                         pendingInvoices = pendingInvoices - invoice
+                        gridGenerator.removeSelected()
                         updateInvoice(invoiceCopy)
                         InvoiceCache.invalidateAll()
                         if (pendingInvoices.isEmpty()) exit()
@@ -331,11 +271,192 @@ class InvoiceManager(
         }
     }
 
+    class InvoiceGridGenerator(
+        rows: List<InvoiceDisplayRow>,
+        maxHeight: Int,
+    ) : GridGenerator<InvoiceDisplayRow>(
+            content = rows.toMutableList(),
+            maxHeight = maxHeight.coerceAtLeast(ROW_HEIGHT),
+        ) {
+        var selectedIndex = 0
+            private set
+
+        val widget: Widget
+            get() {
+                val currentTable = tables[tableIndex].widget
+                return horizontalLayout {
+                    cell(Text(" "))
+                    cell(currentTable)
+                    cell(scrollbar)
+                }
+            }
+
+        val prompt: Widget
+            get() = Text(gridNavigationHelp())
+
+        fun selectedInvoice(): InvoiceDisplayRow? = content.getOrNull(selectedIndex)
+
+        fun handleKey(key: String): InvoiceDisplayRow? {
+            when (key) {
+                "ArrowDown", "j" -> moveSelectionDown()
+                "ArrowUp", "k" -> moveSelectionUp()
+                "Enter" -> return selectedInvoice()
+                "Escape", "q" -> throw ExitSignal()
+            }
+            return null
+        }
+
+        fun removeSelected() {
+            if (selectedIndex !in content.indices) return
+
+            content.removeAt(selectedIndex)
+            if (content.isEmpty()) {
+                selectedIndex = 0
+                tableIndex = 0
+                return
+            }
+
+            selectedIndex = selectedIndex.coerceAtMost(content.lastIndex)
+            syncTableIndex()
+        }
+
+        override fun buildTables(): List<Table> {
+            val chunks = createChunks(content, rowHeight = ROW_HEIGHT).ifEmpty { listOf(emptyList()) }
+            return createTables(chunks)
+        }
+
+        override fun createTables(chunks: List<List<InvoiceDisplayRow>>): List<Table> {
+            val tables = mutableListOf<Table>()
+            var chunkOffset = 0
+
+            for (chunk in chunks) {
+                val selectorTable = createSelectorTable(chunk, chunkOffset)
+                val dataTable = createDataTable(chunk)
+                val pageTitle =
+                    if (chunks.size > 1) {
+                        Text("Page [${tables.size + 1}/${chunks.size}]")
+                    } else {
+                        null
+                    }
+                val panel =
+                    Panel(
+                        content = dataTable,
+                        title = pageTitle,
+                        titleAlign = TextAlign.RIGHT,
+                        borderType = BorderType.ROUNDED,
+                        borderStyle = th.secondary,
+                    )
+                val grid =
+                    horizontalLayout {
+                        cell(selectorTable)
+                        cell(panel)
+                    }
+                tables.add(Table(widget = grid, height = (chunk.size + 1) * ROW_HEIGHT))
+                chunkOffset += chunk.size
+            }
+            return tables
+        }
+
+        private fun createSelectorTable(
+            chunk: List<InvoiceDisplayRow>,
+            chunkOffset: Int,
+        ): Widget {
+            // Reserve the Panel border, data header, and header border before the first invoice row.
+            val selectors =
+                chunk
+                    .mapIndexed { index, _ ->
+                        if (selectedIndex == chunkOffset + index) th.primary("•") else ""
+                    }.joinToString(
+                        separator = "\n".repeat(ROW_HEIGHT),
+                        prefix = "\n".repeat(SELECTOR_HEADER_HEIGHT),
+                    )
+            return table {
+                tableBorders = Borders.NONE
+                cellBorders = Borders.NONE
+                column(0) {
+                    width = ColumnWidth(1)
+                    align = TextAlign.LEFT
+                }
+                body {
+                    row {
+                        cell(selectors)
+                    }
+                }
+            }
+        }
+
+        private fun createDataTable(chunk: List<InvoiceDisplayRow>): Widget =
+            table {
+                borderStyle = th.secondary
+                tableBorders = Borders.NONE
+                cellBorders = Borders.ALL
+                column(0) {
+                    width = ColumnWidth(1)
+                    align = TextAlign.LEFT
+                }
+                column(1) {
+                    width = ColumnWidth(1)
+                    align = TextAlign.LEFT
+                }
+                column(2) {
+                    width = ColumnWidth(1)
+                    align = TextAlign.LEFT
+                }
+                column(3) {
+                    width = ColumnWidth(1)
+                    align = TextAlign.LEFT
+                }
+                header {
+                    row {
+                        cell(th.dim("Id"))
+                        cell(th.dim("Recipient"))
+                        cell(th.dim("Due"))
+                        cell(th.dim("Amount"))
+                    }
+                }
+                body {
+                    align = TextAlign.LEFT
+                    for (item in chunk) {
+                        row {
+                            cell(item.invoiceId.toString())
+                            cell(item.recipientName)
+                            val tint = if (item.remainingDays < 0) th.error else th.norm
+                            val dayOrDays = if (abs(item.remainingDays) == 1) "day" else "days"
+                            cell(tint("${item.remainingDays} $dayOrDays"))
+                            cell("${"%.2f".format(item.amount)} ${item.currency}")
+                        }
+                    }
+                }
+            }
+
+        private fun moveSelectionDown() {
+            if (selectedIndex < content.lastIndex) {
+                selectedIndex++
+                syncTableIndex()
+            }
+        }
+
+        private fun moveSelectionUp() {
+            if (selectedIndex > 0) {
+                selectedIndex--
+                syncTableIndex()
+            }
+        }
+
+        private fun syncTableIndex() {
+            tableIndex = selectedIndex / (maxHeight / ROW_HEIGHT)
+        }
+
+        companion object {
+            private const val ROW_HEIGHT = 2
+            private const val SELECTOR_HEADER_HEIGHT = 3
+        }
+    }
+
     class InvoiceDisplayRow(
-        var keybind: String?,
-        var invoiceId: Int,
-        var recipientName: String,
-        var dueDate: String,
+        val invoiceId: Int,
+        val recipientName: String,
+        val dueDate: String,
         val remainingDays: Int,
         val amount: Double,
         val currency: String,

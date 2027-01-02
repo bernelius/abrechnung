@@ -12,7 +12,8 @@ class GridGeneratorTest {
     private class TestGridGenerator(
         content: MutableList<String>,
         maxHeight: Int = 4,
-    ) : GridGenerator<String>(content, maxHeight) {
+        renderEmptySpace: Boolean = true,
+    ) : GridGenerator<String>(content, maxHeight, renderEmptySpace) {
         var buildCount = 0
             private set
 
@@ -52,6 +53,20 @@ class GridGeneratorTest {
 
         grid.scrollDown()
         assertEquals(listOf("│", "│", "█", "█"), track())
+    }
+
+    @Test
+    fun `single chunk renders empty scrollbar space by default`() {
+        val grid = TestGridGenerator(mutableListOf("item"))
+
+        assertEquals(" ", terminal.render(grid.scrollbar))
+    }
+
+    @Test
+    fun `single chunk empty scrollbar space can be disabled`() {
+        val grid = TestGridGenerator(mutableListOf("item"), renderEmptySpace = false)
+
+        assertEquals("", terminal.render(grid.scrollbar))
     }
 
     @Test

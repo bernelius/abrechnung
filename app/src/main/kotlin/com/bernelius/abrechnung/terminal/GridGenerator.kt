@@ -7,10 +7,11 @@ import kotlin.math.min
 abstract class GridGenerator<T>(
     val content: MutableList<T>,
     val maxHeight: Int,
+    alwaysRenderScrollbarColumn: Boolean = true,
 ) {
     var tableIndex = 0
 
-    private val scrollbarGenerator = ScrollbarGenerator(this)
+    private val scrollbarGenerator = ScrollbarGenerator(this, alwaysRenderScrollbarColumn)
 
     val tables: List<Table>
         get() = buildTables()
