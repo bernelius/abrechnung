@@ -44,6 +44,25 @@ class RecipientGridGeneratorTest {
     }
 
     @Test
+    fun `last partial chunk keeps its height without selectable placeholders`() {
+        val grid = grid("Alpha", "Beta", "Gamma", maxHeight = 2)
+        val firstPage = terminal.render(grid.widget)
+        val firstHeight = grid.table.height
+
+        grid.handleKey("j")
+        grid.handleKey("j")
+        val lastPage = terminal.render(grid.widget)
+
+        assertEquals(firstHeight, grid.table.height)
+        assertEquals(firstPage.lines().size, lastPage.lines().size, lastPage)
+        assertEquals(3, grid.content.size)
+
+        grid.handleKey("j")
+        assertEquals(2, grid.selectedIndex)
+        assertEquals("Gamma", grid.handleKey("Enter")?.companyName)
+    }
+
+    @Test
     fun `moving up at the top of a chunk selects the last recipient in the previous chunk`() {
         val grid = grid("Alpha", "Beta", "Gamma", maxHeight = 2)
 

@@ -11,6 +11,8 @@ import com.bernelius.abrechnung.models.InvoiceItemDTO
 import com.bernelius.abrechnung.models.RecipientDTO
 import com.bernelius.abrechnung.models.VatDateConfigDTO
 import com.bernelius.abrechnung.repository.Repository
+import com.github.ajalt.mordant.rendering.AnsiLevel
+import com.github.ajalt.mordant.terminal.Terminal
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -57,6 +59,7 @@ class InvoiceCreatorTest {
         items: List<InvoiceItemDTO>,
         currency: String = config.currency,
         scene: MockScene? = null,
+        maxHeight: Int = 100,
     ): InvoiceCreator.InvoiceGridGenerator {
         val content = items.toMutableList()
         val invoice =
@@ -72,7 +75,7 @@ class InvoiceCreatorTest {
             InvoiceCreator.InvoiceGridGenerator(
                 invoice = invoice,
                 content = content,
-                maxHeight = 100,
+                maxHeight = maxHeight,
                 currency = currency,
             )
         scene?.addRow(gridGenerator.table.widget)
@@ -600,6 +603,25 @@ class InvoiceCreatorTest {
         }
 
     // ==================== Invoice Item Table Tests ====================
+
+    @Test
+    fun `last partial chunk is padded without adding invoice items`() {
+        val terminal = Terminal(ansiLevel = AnsiLevel.NONE, width = 120)
+        val items =
+            List(3) { index ->
+                InvoiceItemDTO(description = "Item ${index + 1}", quantity = 1, unitPrice = 100.0)
+            }
+        val grid = createInvoiceGridGenerator(items, maxHeight = 4)
+        val firstPage = terminal.render(grid.table.widget)
+        val firstHeight = grid.table.height
+
+        grid.scrollDown()
+        val lastPage = terminal.render(grid.table.widget)
+
+        assertEquals(firstHeight, grid.table.height)
+        assertEquals(firstPage.lines().size, lastPage.lines().size, lastPage)
+        assertEquals(3, grid.content.size)
+    }
 
     @Test
     fun `invoiceItemTable with no discounts hides discount column`() {

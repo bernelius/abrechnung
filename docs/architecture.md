@@ -127,7 +127,7 @@ The application follows a layered architecture pattern:
 
 **Grid Rendering:**
 
-- `GridGenerator`: Builds paginated tables on access through an overridable `buildTables()` method, so widgets reflect current content without an explicit refresh step
+- `GridGenerator`: Builds paginated tables on access through an overridable `buildTables()` method, so widgets reflect current content without an explicit refresh step. Final partial chunks are padded with blank, render-only rows to match the first chunk's height; placeholders are never added to grid content and cannot be selected
 - `ScrollbarGenerator`: Derives its widget from a single snapshot of the current tables and page index; grids expose this as `gridGenerator.scrollbar`. Multi-chunk grids render the scrollbar track and arrows. Single-chunk grids render a one-space column by default to preserve layout width; `renderEmptySpace = false` returns an empty widget instead
 - `gridNavigationHelp` (`Generalities.kt`): Builds the shared, themed normal-mode navigation prompt for selectable grids, with an optional recipient-filter segment
 - `ReportGridGenerator`: Overrides table construction to filter the selected time period and calculate totals; period and zoom changes reset the page index

@@ -329,9 +329,10 @@ class InvoiceManager(
             val tables = mutableListOf<Table>()
             var chunkOffset = 0
 
-            for (chunk in chunks) {
-                val selectorTable = createSelectorTable(chunk, chunkOffset)
-                val dataTable = createDataTable(chunk)
+            for ((chunkIndex, chunk) in chunks.withIndex()) {
+                val placeholderRows = placeholderCount(chunks, chunkIndex)
+                val selectorTable = createSelectorTable(chunk, chunkOffset, placeholderRows)
+                val dataTable = createDataTable(chunk, placeholderRows)
                 val pageTitle =
                     if (chunks.size > 1) {
                         Text("Page [${tables.size + 1}/${chunks.size}]")
@@ -351,7 +352,7 @@ class InvoiceManager(
                         cell(selectorTable)
                         cell(panel)
                     }
-                tables.add(Table(widget = grid, height = (chunk.size + 1) * ROW_HEIGHT))
+                tables.add(Table(widget = grid, height = (chunk.size + placeholderRows + 1) * ROW_HEIGHT))
                 chunkOffset += chunk.size
             }
             return tables
@@ -360,16 +361,16 @@ class InvoiceManager(
         private fun createSelectorTable(
             chunk: List<InvoiceDisplayRow>,
             chunkOffset: Int,
+            placeholderRows: Int,
         ): Widget {
             // Reserve the Panel border, data header, and header border before the first invoice row.
             val selectors =
-                chunk
-                    .mapIndexed { index, _ ->
-                        if (selectedIndex == chunkOffset + index) th.primary("•") else ""
-                    }.joinToString(
-                        separator = "\n".repeat(ROW_HEIGHT),
-                        prefix = "\n".repeat(SELECTOR_HEADER_HEIGHT),
-                    )
+                List(chunk.size + placeholderRows) { index ->
+                    if (index < chunk.size && selectedIndex == chunkOffset + index) th.primary("•") else ""
+                }.joinToString(
+                    separator = "\n".repeat(ROW_HEIGHT),
+                    prefix = "\n".repeat(SELECTOR_HEADER_HEIGHT),
+                )
             return table {
                 tableBorders = Borders.NONE
                 cellBorders = Borders.NONE
@@ -385,7 +386,10 @@ class InvoiceManager(
             }
         }
 
-        private fun createDataTable(chunk: List<InvoiceDisplayRow>): Widget =
+        private fun createDataTable(
+            chunk: List<InvoiceDisplayRow>,
+            placeholderRows: Int,
+        ): Widget =
             table {
                 borderStyle = th.secondary
                 tableBorders = Borders.NONE
@@ -424,6 +428,14 @@ class InvoiceManager(
                             val dayOrDays = if (abs(item.remainingDays) == 1) "day" else "days"
                             cell(tint("${item.remainingDays} $dayOrDays"))
                             cell("${"%.2f".format(item.amount)} ${item.currency}")
+                        }
+                    }
+                    repeat(placeholderRows) {
+                        row {
+                            cell("")
+                            cell("")
+                            cell("")
+                            cell("")
                         }
                     }
                 }

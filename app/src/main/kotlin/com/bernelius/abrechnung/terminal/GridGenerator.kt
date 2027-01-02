@@ -49,6 +49,15 @@ abstract class GridGenerator<T>(
         rowHeight: Int,
     ): List<List<T>> = source.chunked(maxHeight / rowHeight)
 
+    /** Returns render-only blank rows needed to match the first chunk's height. */
+    protected fun placeholderCount(
+        chunks: List<List<T>>,
+        chunkIndex: Int,
+    ): Int {
+        if (chunks.size <= 1 || chunkIndex != chunks.lastIndex) return 0
+        return (chunks.first().size - chunks[chunkIndex].size).coerceAtLeast(0)
+    }
+
     data class Table(
         val widget: Widget,
         val height: Int,

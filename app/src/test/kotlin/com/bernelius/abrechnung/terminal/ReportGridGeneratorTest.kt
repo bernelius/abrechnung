@@ -3,6 +3,8 @@ package com.bernelius.abrechnung.terminal
 import com.bernelius.abrechnung.models.InvoiceDTO
 import com.bernelius.abrechnung.models.InvoiceItemDTO
 import com.bernelius.abrechnung.models.RecipientDTO
+import com.github.ajalt.mordant.rendering.AnsiLevel
+import com.github.ajalt.mordant.terminal.Terminal
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -22,6 +24,31 @@ class ReportGridGeneratorTest {
         status = "paid",
         recipient = RecipientDTO(),
     )
+
+    @Test
+    fun `last partial chunk is padded to the first chunk height`() {
+        val terminal = Terminal(ansiLevel = AnsiLevel.NONE, width = 120)
+        val date = LocalDate.of(2026, 1, 1)
+        val grid =
+            ReportGridGenerator(
+                invoices =
+                    listOf(
+                        invoice(1, date, 10.0),
+                        invoice(2, date.plusDays(1), 20.0),
+                        invoice(3, date.plusDays(2), 30.0),
+                    ),
+                maxHeight = 14,
+            )
+        val firstPage = terminal.render(grid.table.widget)
+        val firstHeight = grid.table.height
+
+        grid.scrollDown()
+        val lastPage = terminal.render(grid.table.widget)
+
+        assertEquals(firstHeight, grid.table.height)
+        assertEquals(firstPage.lines().size, lastPage.lines().size, lastPage)
+        assertEquals(3, grid.content.size)
+    }
 
     @Test
     fun `changing period derives new tables and totals and resets the page`() {

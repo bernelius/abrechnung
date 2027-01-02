@@ -574,8 +574,9 @@ class InvoiceCreator(
         override fun createTables(chunks: List<List<InvoiceItemDTO>>): List<Table> {
             val tables = mutableListOf<Table>()
 
-            for (chunk in chunks) {
+            for ((chunkIndex, chunk) in chunks.withIndex()) {
                 val items = chunk.map { it }
+                val placeholderRows = placeholderCount(chunks, chunkIndex)
 
                 val discount = discountExists() || selectedField == InvoiceItemDTO.InvoiceItemField.DISCOUNT
                 val pageTitle = if (chunks.size > 1) Text("Page [${tables.size + 1}/${chunks.size}]") else Text("")
@@ -690,6 +691,20 @@ class InvoiceCreator(
                                         )
                                     }
                                     cell(totalCellContent)
+                                    cell("")
+                                }
+                            }
+                            repeat(placeholderRows) {
+                                row {
+                                    length++
+                                    cell("")
+                                    cell("")
+                                    cell("")
+                                    cell("")
+                                    if (discount) {
+                                        cell("")
+                                    }
+                                    cell("")
                                     cell("")
                                 }
                             }

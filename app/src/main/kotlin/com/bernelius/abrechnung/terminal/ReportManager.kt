@@ -159,8 +159,9 @@ class ReportGridGenerator(
             periodOptions[1] = ""
         }
 
-        for (chunk in chunks) {
+        for ((chunkIndex, chunk) in chunks.withIndex()) {
             val items = chunk.map { it }
+            val placeholderRows = placeholderCount(chunks, chunkIndex)
 
             var length = 0
             val pan =
@@ -239,6 +240,16 @@ class ReportGridGenerator(
                                         cell(item.vatAmount)
                                         cell(item.total)
                                         cell(item.invoiceDate.format(DateTimeFormatter.ofPattern("d MMM")))
+                                    }
+                                }
+                                repeat(placeholderRows) {
+                                    row {
+                                        length++
+                                        cell("")
+                                        cell("")
+                                        cell("")
+                                        cell("")
+                                        cell("")
                                     }
                                 }
                             }

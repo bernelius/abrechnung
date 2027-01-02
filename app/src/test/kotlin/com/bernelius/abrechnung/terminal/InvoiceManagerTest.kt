@@ -72,6 +72,25 @@ class InvoiceManagerTest {
     }
 
     @Test
+    fun `last partial chunk keeps its height without selectable placeholders`() {
+        val grid = grid(rowCount = 3)
+        val firstPage = terminal.render(grid.widget)
+        val firstHeight = grid.table.height
+
+        grid.handleKey("j")
+        grid.handleKey("j")
+        val lastPage = terminal.render(grid.widget)
+
+        assertEquals(firstHeight, grid.table.height)
+        assertEquals(firstPage.lines().size, lastPage.lines().size, lastPage)
+        assertEquals(3, grid.content.size)
+
+        grid.handleKey("j")
+        assertEquals(2, grid.selectedIndex)
+        assertEquals(3, grid.handleKey("Enter")?.invoiceId)
+    }
+
+    @Test
     fun `q and escape exit normal mode`() {
         assertFailsWith<ExitSignal> { grid(rowCount = 1).handleKey("q") }
         assertFailsWith<ExitSignal> { grid(rowCount = 1).handleKey("Escape") }

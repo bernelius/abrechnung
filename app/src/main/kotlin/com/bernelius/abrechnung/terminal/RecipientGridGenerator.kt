@@ -99,7 +99,8 @@ class RecipientGridGenerator(
         val tables = mutableListOf<Table>()
         var chunkOffset = 0
 
-        for (chunk in chunks) {
+        for ((chunkIndex, chunk) in chunks.withIndex()) {
+            val placeholderRows = placeholderCount(chunks, chunkIndex)
             val pageTitle = if (chunks.size > 1) "Page [${tables.size + 1}/${chunks.size}]" else null
             val recipientTable =
                 table {
@@ -116,6 +117,9 @@ class RecipientGridGenerator(
                                 cell(if (selectedIndex == chunkOffset + index) th.primary(companyName) else companyName)
                             }
                         }
+                        repeat(placeholderRows) {
+                            row { cell("") }
+                        }
                     }
                 }
             val panel =
@@ -126,7 +130,7 @@ class RecipientGridGenerator(
                     borderType = BorderType.ROUNDED,
                     borderStyle = th.secondary,
                 )
-            tables.add(Table(widget = panel, height = chunk.size.coerceAtLeast(1)))
+            tables.add(Table(widget = panel, height = (chunk.size + placeholderRows).coerceAtLeast(1)))
             chunkOffset += chunk.size
         }
         return tables
