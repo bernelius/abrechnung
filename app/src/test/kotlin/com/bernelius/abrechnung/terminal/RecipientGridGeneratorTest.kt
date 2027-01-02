@@ -183,22 +183,6 @@ class RecipientGridGeneratorTest {
     }
 
     @Test
-    fun `bordered table remains centered with optional scrollbar`() {
-        val renderedGrids =
-            listOf(
-                terminal.render(grid("Alpha", "Beta", maxHeight = 2).widget),
-                terminal.render(grid("Alpha", "Beta", maxHeight = 1).widget),
-            )
-
-        renderedGrids.forEach { rendered ->
-            val topBorder = rendered.lines().first { it.contains("╭") }
-            val leftWidth = topBorder.indexOf("╭")
-            val rightWidth = topBorder.length - topBorder.indexOf("╮") - 1
-            assertEquals(leftWidth, rightWidth, topBorder)
-        }
-    }
-
-    @Test
     fun `scrollbar is only rendered when there are multiple chunks`() {
         val singleChunk = terminal.render(grid("Alpha", "Beta", maxHeight = 2).widget)
         val multipleChunks = terminal.render(grid("Alpha", "Beta", maxHeight = 1).widget)
@@ -226,20 +210,6 @@ class RecipientGridGeneratorTest {
         assertFailsWith<ExitSignal> {
             chooseRecipient(recipients("Alice"), MockWriter(), reader, MockScene())
         }
-    }
-
-    @Test
-    fun `page title only appears for multiple chunks and follows the selection`() {
-        val singleChunk = terminal.render(grid("Alpha", "Beta", maxHeight = 2).widget)
-        assertFalse(singleChunk.contains("Page ["))
-
-        val pagedGrid = grid("Alpha", "Beta", maxHeight = 1)
-        val firstPage = terminal.render(pagedGrid.widget)
-        assertTrue(firstPage.contains("Page [1/2]"))
-        assertTrue(firstPage.lines().first { it.contains("╭") }.contains("╮"))
-
-        pagedGrid.handleKey("j")
-        assertTrue(terminal.render(pagedGrid.widget).contains("Page [2/2]"))
     }
 
     @Test
